@@ -9,8 +9,8 @@
 # figureS3 = Figure S3, figureS4 = Figure S4. Supplementary file names follow publication numbering; main figures are also copied to
 # paper3_manuscript_FigureN.* (byte-identical).
 #
-# Every script sources paper3_figure_style.R (house style: profile from PAPER3_FIG_PROFILE, default 170 mm wide and at most
-# 200 mm tall, Arial and Courier New, panel tags without titles). Caption text is recorded per figure as legend_notes.
+# Every script sources paper3_figure_style.R (house style: profile from PAPER3_FIG_PROFILE, default 180 mm wide and at most
+# 245 mm tall, Arial and Courier New, panel tags without titles). Caption text is recorded per figure as legend_notes.
 #
 # PNG files, CSV tables and manifests are byte-deterministic. cairo writes the current time into every PDF, so the manifest
 # records a PDF content digest (decompressed content streams with the creation time removed) instead of the file digest.
@@ -77,7 +77,7 @@ for name, checksum in artwork["tables"].items():
 figures = dict(artwork["figures"])
 figures["figureS2"] = dict(cases["figures"]["figureS2"], manuscript_figure="Figure S2")
 assert sorted(figures) == ["figure1", "figure2", "figure3", "figure4", "figureS1", "figureS2", "figureS3", "figureS4"], sorted(figures)
-assert all(figure["height_mm"] <= 200 for figure in figures.values())
+assert all(figure["height_mm"] <= 245 for figure in figures.values())
 copies = {}
 for name, figure in sorted(figures.items()):
     number = figure["manuscript_figure"].replace(" ", "")

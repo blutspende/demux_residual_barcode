@@ -73,13 +73,18 @@ ggbeeswarm and systemfonts.
 
 All figures share one house style,
 [paper3_figure_style.R](../studies/paper3/figures/paper3_figure_style.R). The
-profile `default` gives 170-mm figures of at most 200 mm height with Arial 7 pt
-and bold 8-pt panel tags A, B, C. `nature` (183 mm, at most 170 mm, tags a, b, c)
-and `plos_bmc` (8 pt, 10-pt tags, additional 600-dpi LZW TIFF files) are selected
-with the environment variable `PAPER3_FIG_PROFILE`. The build stops when Arial or
+profile `default` gives 180-mm figures of at most 245 mm height with Arial 9.5 pt
+(9 pt in dense labels) and bold 13-pt panel tags A, B, C, sized for an A4 figure
+page with 15-mm margins. Every panel has a thin grey frame, and axis units are set
+in square brackets. `nature` (183 mm, at most 170 mm, tags a, b, c) and `plos_bmc`
+(8 pt, 10-pt tags, additional 600-dpi LZW TIFF files) are selected with the
+environment variable `PAPER3_FIG_PROFILE`. The layout heights of the scripts are
+set for the default profile, so a figure taller than the limit of another profile
+stops the build. The build stops when Arial or
 Courier New (sequences) is not installed, so no fallback font is embedded. Hue
-marks platforms only (Okabe-Ito: ONT blue, Illumina vermilion, BGI/DNBSEQ pink,
-PacBio green). Evidence states use grey value, fill and outline style: testable
+marks platforms only (Okabe-Ito hues, three of them darkened for contrast on
+paper: ONT blue, Illumina vermilion, BGI/DNBSEQ reddish purple, PacBio bluish
+green). Evidence states use grey value, fill and outline style: testable
 filled dark grey, chance-limited light grey, untestable open, excluded dashed or
 mid grey. Panels carry no titles. Method text, filters, transformations and
 symbol definitions are recorded per figure as `legend_notes` in

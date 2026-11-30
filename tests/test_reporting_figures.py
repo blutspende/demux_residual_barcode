@@ -213,7 +213,7 @@ class FigureBuildTests(FigureSourceCase):
         self.assertIn("paper3_figureS2.png", cases["files"])
         self.assertEqual(manifest["figures"]["figureS4"]["manuscript_figure"], "Figure S4")
         artwork = json.loads((first / "paper3_figure_manifest.json").read_text())
-        self.assertTrue(all(figure["height_mm"] <= 240 for figure in artwork["figures"].values()))
+        self.assertTrue(all(figure["width_mm"] == 180 and figure["height_mm"] <= 245 for figure in artwork["figures"].values()))
         build_figures(self.sources, second, scripts=SCRIPTS, rscript=RSCRIPT)
         self.assertEqual((first / "figures_manifest.json").read_bytes(), (second / "figures_manifest.json").read_bytes())
         with self.assertRaises(ContractError):

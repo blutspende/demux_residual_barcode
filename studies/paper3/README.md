@@ -56,6 +56,19 @@ it still matches its definition SHA-256 (recorded in `panel.json`). Published
 Illumina sequences require the notice "Oligonucleotide sequences © 2025
 Illumina, Inc. All rights reserved."
 
+## Publication revision of 30 November 2026 (release 1.0.2)
+
+Release 1.0.2 changes only the publication renderer (`figures/`), for manuscript v47 /
+supplement v43. The figures are 180 mm wide and at most 245 mm tall, with 9.5-pt text,
+larger symbols, framed panels and units in square brackets, so that they remain readable
+on an A4 page. Figure 2 shows each evidence state with its strict and tolerant counts and
+their share of all canonical parents. Figure 3A gives the strict, tolerant and planned
+parents in separate columns, and a table under Figure 3B gives the breadth summary.
+Figure 4 stacks panels B and C. Figure 5 shades the exact E-values from one tenth to ten
+times the database size, and its record cases form panel B with cases I–III. The analysis
+code and all analytical stage outputs are those of release 1.0.1. A production rerun with
+`--rerun-changed` gives the figures stage a new attempt and leaves all other stages unchanged.
+
 ## Publication revision of 27 November 2026 (release 1.0.1)
 
 The publication renderer retains the production analysis tables and updates the

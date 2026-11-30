@@ -1,11 +1,13 @@
 # paper3_figure_style.R: the house style of every Paper 3 figure (main, supplementary, record cases).
 #
 # One profile switch sets width, maximum height, font sizes and panel tags (environment variable PAPER3_FIG_PROFILE):
-#   default   170 mm wide, at most 200 mm tall, 7-pt text, 8-pt bold tags A, B, C (preprint, Cell Press, OUP, BMC width)
+#   default   180 mm wide, at most 245 mm tall, 9.5-pt text (9 pt in dense labels), 13-pt bold tags A, B, C. Sized for an
+#             A4 figure page with 15-mm margins, so that text, symbols and sequences stay readable when printed.
 #   nature    183 mm wide, at most 170 mm tall, 7-pt text, 8-pt bold tags a, b, c
 #   plos_bmc  170 mm wide, at most 200 mm tall, 8-pt text, 10-pt bold tags A, B, C (also writes 600-dpi LZW TIFF files)
-# Text is Arial (sequences Courier New), black, axis titles and tick labels 20% above their previous sizes, units in parentheses, UK spelling.
+# Text is Arial (sequences Courier New), black, units in square brackets, UK spelling. Every panel has a thin grey frame.
 # Hue is reserved for platforms. Evidence states, rules and thresholds use grey value, fill, outline style and shape.
+# The layout heights of the scripts are set for the default profile; a taller figure stops the build in the other profiles.
 suppressPackageStartupMessages({
   library(ggplot2)
   library(patchwork)
@@ -13,12 +15,12 @@ suppressPackageStartupMessages({
 })
 
 FIG_PROFILES <- list(
-  default = list(width = 170, max_h = 200, base = 7, dense = 6.5, tag = 8, tags = "A", tiff = FALSE),
+  default = list(width = 180, max_h = 245, base = 9.5, dense = 9, tag = 13, tags = "A", tiff = FALSE),
   nature = list(width = 183, max_h = 170, base = 7, dense = 6.5, tag = 8, tags = "a", tiff = FALSE),
   plos_bmc = list(width = 170, max_h = 200, base = 8, dense = 8, tag = 10, tags = "A", tiff = TRUE))
-# Axis titles are set 20% larger than the base text of the profile (8.4 pt at base 7), so they stand out from tick labels.
-AXIS_TITLE_SCALE <- 1.2
-AXIS_TEXT_SCALE <- 1.2
+# Axis titles are set 5% larger than the base text of the profile, so they stand out from tick labels.
+AXIS_TITLE_SCALE <- 1.05
+AXIS_TEXT_SCALE <- 1.0
 FIG_PROFILE <- Sys.getenv("PAPER3_FIG_PROFILE", "default")
 if (!FIG_PROFILE %in% names(FIG_PROFILES)) stop("Unknown PAPER3_FIG_PROFILE: ", FIG_PROFILE)
 FIG <- FIG_PROFILES[[FIG_PROFILE]]
@@ -37,8 +39,9 @@ for (family in c(FONT_SANS, FONT_MONO)) {
 lw <- function(pt) pt / (.pt * 0.75)
 fs <- function(pt) pt / .pt
 
-# Platforms (Okabe-Ito). The order ONT, Illumina, BGI/DNBSEQ, PacBio holds in every figure.
-pal_platform <- c(ONT = "#0072B2", Illumina = "#D55E00", `BGI/DNBSEQ` = "#CC79A7", PacBio = "#009E73", `All platforms` = "#1A1A1A")
+# Platforms (Okabe-Ito hues; vermilion, reddish purple and bluish green darkened for contrast on paper). The order ONT,
+# Illumina, BGI/DNBSEQ, PacBio holds in every figure.
+pal_platform <- c(ONT = "#0072B2", Illumina = "#B24700", `BGI/DNBSEQ` = "#9C3F7A", PacBio = "#007C59", `All platforms` = "#1A1A1A")
 platform_levels <- names(pal_platform)
 scale_colour_platform <- function(...) scale_colour_manual(values = pal_platform, breaks = platform_levels, ...)
 scale_fill_platform <- function(...) scale_fill_manual(values = pal_platform, breaks = platform_levels, ...)
@@ -46,8 +49,8 @@ scale_fill_platform <- function(...) scale_fill_manual(values = pal_platform, br
 # Evidence states, identical in every figure.
 ink <- "#000000"
 grey_dark <- "#404040"     # testable / included points and bars, outlines of counted states
-grey_mid <- "#9E9E9E"      # excluded bars, rejected marks
-grey_light <- "#BDBDBD"    # chance-limited points
+grey_mid <- "#767676"      # excluded bars, rejected marks
+grey_light <- "#A0A0A0"    # chance-limited points
 grey_fill <- "#E0E0E0"     # counted positive boxes, aligned segments
 grey_band <- "#D9D9D9"     # control intervals
 grey_text <- "#595959"     # secondary text (flanks, notes inside panels); contrast 7:1 on white
@@ -68,11 +71,11 @@ theme_paper3 <- function(base = FIG$base, family = FONT_SANS) {
       strip.placement = "outside",
       legend.title = element_text(size = base),
       legend.text = element_text(size = base),
-      legend.key.size = unit(3, "mm"),
+      legend.key.size = unit(4.5, "mm"),
       legend.margin = margin(0, 0, 0, 0),
       legend.box.spacing = unit(1.5, "mm"),
       legend.background = element_blank(),
-      panel.spacing = unit(2.5, "mm"),
+      panel.spacing = unit(5, "mm"),
       plot.title = element_blank(),
       plot.subtitle = element_blank(),
       plot.tag = element_text(size = FIG$tag, face = "bold", hjust = 0, vjust = 1, family = family),
@@ -90,7 +93,11 @@ update_geom_defaults("linerange", list(linewidth = lw(0.75)))
 
 # Panel tags come from patchwork, one level only (A, B, C or a, b, c).
 assemble <- function(..., heights = NULL, widths = NULL, design = NULL) {
-  wrap_plots(..., heights = heights, widths = widths, design = design) + plot_annotation(tag_levels = FIG$tags)
+  plots <- list(...)
+  if (length(plots) == 1 && is.list(plots[[1]]) && !inherits(plots[[1]], "ggplot")) plots <- plots[[1]]
+  plots <- lapply(plots, function(p) p + theme(
+    plot.background = element_rect(fill = "white", colour = "#A0A0A0", linewidth = lw(0.5))))
+  wrap_plots(plots, heights = heights, widths = widths, design = design) + plot_annotation(tag_levels = FIG$tags)
 }
 
 # Clopper-Pearson interval of k successes in n trials (vectorised).
@@ -109,7 +116,7 @@ label_power <- function(x) {
     if (value == 0) return(quote(0))
     exponent <- round(log10(value))
     if (abs(value - 10^exponent) > 1e-9 * value) return(format(value, big.mark = ",", trim = TRUE, scientific = FALSE))
-    if (exponent == 0) quote(1) else if (exponent == 1) quote(10) else bquote(10^.(exponent))
+    if (exponent == 0) quote(1) else bquote(10^.(exponent))
   })
 }
 label_power_expr <- function(x) as.expression(label_power(x))

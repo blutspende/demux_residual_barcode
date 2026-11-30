@@ -18,7 +18,7 @@ grDevices::pdf(NULL)
 # (query properties and alignment quality), figureS4 (Monte Carlo precision), figureS3 (positional robustness).
 # The record-case figure (figureS2) is drawn by plot_record_cases.R. No panel contains a table: lookup-style content is
 # exported as CSV (tables/ inside the output directory) and every panel is drawn from the exported CSV.
-# House style (paper3_figure_style.R): one width per profile (170 mm by default), at most 200 mm tall, Arial 7 pt, panel tags
+# House style (paper3_figure_style.R): one width per profile (180 mm by default), at most 245 mm tall, Arial 9.5 pt, panel tags
 # A, B, C without panel titles. Method text, filters, transformations and symbol definitions belong in the caption: they are
 # recorded per figure as legend_notes in the artwork manifest. Hue marks platforms only. Evidence states use grey value,
 # fill and outline style. Proportions carry 95% Clopper-Pearson intervals; control means carry the relative-entropy Hoeffding
@@ -150,34 +150,27 @@ testable_limit <- unique(testability$testable_chance_limit)
 stopifnot(length(informative_limit) == 1, length(testable_limit) == 1)
 # Step numbers: a black disc with a white numeral (Arial has no circled digits).
 step_marker <- function(x, y, number) list(
-  annotate("point", x = x, y = y, shape = 21, size = 3.4, fill = ink, colour = ink, stroke = 0),
+  annotate("point", x = x, y = y, shape = 21, size = 5, fill = ink, colour = ink, stroke = 0),
   mm_text(x, y, as.character(number), dense_pt, "bold", hjust = 0.5, colour = "white"))
 
-# A: four steps in one row; exclusions as dashed boxes with black text.
-step_width <- (figure_width_mm - 3 * 6) / 4
-step_left <- (seq_len(4) - 1) * (step_width + 6)
-step_top <- 4.5
-step_bottom <- 14.5
+# A: the four steps as rows (a step box with its number and title, its detail to the right).
 steps <- data.frame(
   title = c("Query panel", "Matched search", "Single-HSP match", "Record context"),
-  detail = c(paste0(comma(counts$physical_references), " queries, ", comma(counts$canonical_parents), " parents\n",
-                    draws_per_parent, " draws per parent"),
-             paste0("E = ", production_evalue, ", target limit ", comma(target_limit), "\ntestability by query length"),
-             "strict or tolerant\none HSP per match", "exact version and length\nexplicit eligibility"))
-exclusions <- data.frame(step = c(2, 4), label = c("Untestable, chance-limited or\nincomplete: excluded from counts",
-                                                  "Excluded or unresolved records:\noutside the linear-genomic set"))
-workflow_height <- 28
-workflow_panel <- canvas_plot(workflow_height, c(
-  list(mm_rect(step_left, step_left + step_width, step_top, step_bottom, colour = grey_dark),
-       mm_segment(step_left[-4] + step_width + 0.8, (step_top + step_bottom) / 2, step_left[-1] - 0.8, (step_top + step_bottom) / 2,
-                  colour = ink, head = TRUE),
-       mm_text(step_left + 6, step_top + 2.6, steps$title, base_pt, "bold"),
-       mm_text(step_left + 2.2, step_top + 6.6, steps$detail, dense_pt),
-       mm_segment(step_left[exclusions$step] + step_width / 2, step_bottom, step_left[exclusions$step] + step_width / 2, 17.2,
-                  colour = ink, head = TRUE),
-       mm_rect(step_left[exclusions$step], step_left[exclusions$step] + step_width, 17.4, 24.6, colour = grey_dark, linetype = "dashed"),
-       mm_text(step_left[exclusions$step] + step_width / 2, 21, exclusions$label, dense_pt, hjust = 0.5)),
-  unlist(lapply(1:4, function(index) step_marker(step_left[index] + 3, step_top + 2.6, index)), recursive = FALSE)))
+  detail = c(paste0(comma(counts$physical_references), " queries, ", comma(counts$canonical_parents), " canonical parents\n",
+                    draws_per_parent, " dinucleotide-preserving controls per parent"),
+             paste0("E = ", production_evalue, ", target limit ", comma(target_limit), ", testability by query length\n",
+                    "Untestable, chance-limited, or incomplete: excluded from all counts"),
+             "Strict or tolerant rule, applied to each HSP alone\nOne qualifying HSP is a match (panel B)",
+             "Exact accession.version and record length, explicit eligibility\nExcluded or unresolved records: outside the linear-genomic set"))
+workflow_y <- 9 + 11.5 * (seq_len(4) - 1)
+workflow_box <- c(left = 3, right = 55, half = 4.6)
+workflow_height <- max(workflow_y) + workflow_box[["half"]] + 2
+workflow_panel <- canvas_plot(workflow_height, c(list(
+  mm_rect(workflow_box[["left"]], workflow_box[["right"]], workflow_y - workflow_box[["half"]], workflow_y + workflow_box[["half"]], colour = grey_dark),
+  mm_text(workflow_box[["left"]] + 7.5, workflow_y, steps$title, base_pt, "bold"),
+  mm_text(workflow_box[["right"]] + 5, workflow_y, steps$detail, dense_pt),
+  mm_segment(rep(29, 3), workflow_y[-4] + workflow_box[["half"]], rep(29, 3), workflow_y[-1] - workflow_box[["half"]], colour = ink, head = TRUE)),
+  unlist(lapply(1:4, function(index) step_marker(workflow_box[["left"]] + 3.6, workflow_y[index], index)), recursive = FALSE)))
 invisible(export_csv(data.frame(step = 1:4, title = steps$title, detail = gsub("\n", " ", steps$detail)), "fig2A_workflow_steps.csv"))
 
 # B: matching rules as a drawn schematic (one 24-nt query bar above six subject alignments), achromatic.
@@ -206,10 +199,11 @@ parse_alignment <- function(reference, subject) {
   if (length(mismatch)) parts <- rbind(parts, data.frame(kind = "mismatch", start = mismatch - 1, end = mismatch, lane = 0))
   parts
 }
-rule_x0 <- 50
-rule_scale <- 3
+rule_x0 <- 49
+rule_scale <- 2.9
 rule_label_indent <- 3
-rule_rows_y <- 23 + 5.2 * (seq_len(nrow(matching_rules)) - 1)
+rule_query_y <- 21
+rule_rows_y <- rule_query_y + 12 + 6.7 * (seq_len(nrow(matching_rules)) - 1)
 alignment_parts <- bind_rows(lapply(seq_len(nrow(matching_rules)), function(row) {
   mutate(parse_alignment(matching_rules$query[row], matching_rules$aligned_subject[row]), row = row)
 })) %>% mutate(
@@ -220,7 +214,7 @@ bars <- filter(alignment_parts, kind %in% c("aligned", "unaligned"))
 bars <- bars[order(bars$kind != "unaligned"), ]
 mismatches <- filter(alignment_parts, kind == "mismatch")
 gaps <- filter(alignment_parts, kind == "gap")
-symbol_columns <- c(strict = 134, tolerant = 156)
+symbol_columns <- c(strict = 137, tolerant = 165)
 draw_outcome <- function(x, y, accepted) {
   if (accepted) {
     mm_segment(c(x - 1.5, x - 0.4), c(y + 0.1, y + 1.3), c(x - 0.4, x + 1.7), c(y + 1.3, y - 1.5), colour = ink, linewidth = lw(1), lineend = "round")
@@ -228,32 +222,35 @@ draw_outcome <- function(x, y, accepted) {
     mm_segment(c(x - 1.2, x - 1.2), c(y - 1.2, y + 1.2), c(x + 1.2, x + 1.2), c(y + 1.2, y - 1.2), colour = grey_mid, linewidth = lw(1), lineend = "round")
   }
 }
-rules_height <- 59
-legend_y <- 55
+legend_y <- max(rule_rows_y) + 9
+rules_height <- legend_y + 9
 rules_panel <- canvas_plot(rules_height, c(
   list(mm_text(0, 9, "Example", base_pt, "bold"), mm_text(rule_x0, 9, "Alignment to the query", base_pt, "bold"),
     mm_text(symbol_columns[["strict"]], 6.2, "Strict", base_pt, "bold", hjust = 0.5),
-    mm_text(symbol_columns[["strict"]], 10.4, "100% identity\nfull length", dense_pt, hjust = 0.5),
+    mm_text(symbol_columns[["strict"]], 14, "100% identity\nfull length", dense_pt, hjust = 0.5),
     mm_text(symbol_columns[["tolerant"]], 6.2, "Tolerant", base_pt, "bold", hjust = 0.5),
-    mm_text(symbol_columns[["tolerant"]], 10.4, "\u226595% identity\n\u226590% span, ungapped", dense_pt, hjust = 0.5),
-    mm_text(rule_label_indent, 16.5, paste0("Query (", query_length, " nt)"), base_pt),
-    mm_rect(rule_x0, rule_x0 + query_length * rule_scale, 16.5 - 1.5, 16.5 + 1.5, fill = ink),
+    mm_text(symbol_columns[["tolerant"]], 14, "\u226595% identity\n\u226590% span, ungapped", dense_pt, hjust = 0.5),
+    mm_text(rule_label_indent, rule_query_y, paste0("Query (", query_length, " nt)"), base_pt, "bold"),
+    mm_rect(rule_x0, rule_x0 + query_length * rule_scale, rule_query_y - 1.7, rule_query_y + 1.7, fill = ink),
+    mm_segment(0, rule_query_y + 6.5, symbol_columns[["tolerant"]] + 15, rule_query_y + 6.5, colour = grey_light, linewidth = lw(0.4)),
     mm_text(rule_label_indent, rule_rows_y, matching_rules$example, base_pt),
     mm_rect(bars$xmin, bars$xmax, bars$ycentre - bars$half, bars$ycentre + bars$half,
       fill = ifelse(bars$kind == "aligned", grey_fill, "white"), colour = grey_dark,
       linetype = ifelse(bars$kind == "aligned", "solid", "dashed")),
     mm_rect(mismatches$xmin, mismatches$xmax, mismatches$ycentre - mismatches$half, mismatches$ycentre + mismatches$half, fill = ink),
-    mm_segment(rule_x0 + gaps$start * rule_scale, gaps$ycentre, rule_x0 + gaps$end * rule_scale, gaps$ycentre, colour = grey_dark, linewidth = lw(0.75))),
+    mm_segment(rule_x0 + gaps$start * rule_scale, gaps$ycentre, rule_x0 + gaps$end * rule_scale, gaps$ycentre, colour = grey_dark, linewidth = lw(1.0))),
   lapply(seq_len(nrow(matching_rules)), function(row) list(
     draw_outcome(symbol_columns[["strict"]], rule_rows_y[row], matching_rules$strict[row]),
     draw_outcome(symbol_columns[["tolerant"]], rule_rows_y[row], matching_rules$tolerant[row]))),
   list(
-    mm_rect(0, 3.5, legend_y - 1.3, legend_y + 1.3, fill = grey_fill, colour = grey_dark), mm_text(5, legend_y, "Aligned"),
-    mm_rect(22, 25.5, legend_y - 1.3, legend_y + 1.3, colour = grey_dark, linetype = "dashed"), mm_text(27, legend_y, "Unaligned query bases"),
-    mm_rect(60, 62.6, legend_y - 1.3, legend_y + 1.3, fill = ink), mm_text(64.5, legend_y, "Mismatch"),
-    mm_segment(80, legend_y, 84.5, legend_y, colour = grey_dark, linewidth = lw(0.75)), mm_text(86.5, legend_y, "Gap within one HSP"),
-    draw_outcome(118, legend_y, TRUE), mm_text(121, legend_y, "Qualifies"),
-    draw_outcome(138, legend_y, FALSE), mm_text(141, legend_y, "Does not qualify"))))
+    mm_rect(rule_label_indent, rule_label_indent + 4, legend_y - 1.4, legend_y + 1.4, fill = grey_fill, colour = grey_dark),
+    mm_text(rule_label_indent + 6, legend_y, "Aligned query bases"),
+    mm_rect(62, 66, legend_y - 1.4, legend_y + 1.4, colour = grey_dark, linetype = "dashed"), mm_text(68, legend_y, "Unaligned query bases"),
+    mm_rect(122, 124.6, legend_y - 1.4, legend_y + 1.4, fill = ink), mm_text(127, legend_y, "Mismatch"),
+    mm_segment(rule_label_indent, legend_y + 5.5, rule_label_indent + 4, legend_y + 5.5, colour = grey_dark, linewidth = lw(1.0)),
+    mm_text(rule_label_indent + 6, legend_y + 5.5, "Gap within one HSP"),
+    draw_outcome(64, legend_y + 5.5, TRUE), mm_text(68, legend_y + 5.5, "Qualifies"),
+    draw_outcome(123.3, legend_y + 5.5, FALSE), mm_text(127, legend_y + 5.5, "Does not qualify"))))
 
 # C: evidence states as a CONSORT-style decision tree with the canonical parents (strict / tolerant) in every end state.
 # Every parent has exactly one state; states that the tree does not draw must be empty.
@@ -280,30 +277,32 @@ evidence_states <- export_csv(data.frame(
   raw_hsps = c("n/a", "n/a", "Unknown", "0", ">0", ">0", ">0", ">0"),
   accepted_support = c("n/a", "n/a", "Unknown", "No", "No", "No", "Yes, additional breadth unresolved", "Yes"),
   target_cap_reached = c("n/a", "n/a", "Unknown", "No", "No", "Yes", "Either", "Either")), "fig2C_evidence_states.csv")
-state_label <- function(name, state) paste0(name, " (n = ", pair_n(state), ")")
+share <- function(n) sprintf("%.1f%%", 100 * n / counts$canonical_parents)
+state_label <- function(name, state) paste0(name, "\nS ", comma(state_n(state, "strict")), " (", share(state_n(state, "strict")),
+  ")  |  T ", comma(state_n(state, "tolerant")), " (", share(state_n(state, "tolerant")), ")")
 question_x <- 33
-question_w <- 44
-cap_x <- 77.5
-cap_w <- 28
-state_x <- 132
-state_w <- 68
+question_w <- 52
+cap_x <- 82
+cap_w <- 24
+state_x <- 141
+state_w <- 72
 tree_nodes <- data.frame(
   id = c("S0", "T1", "T2", "Q1", "Q2", "Q3", "Q4", "Q5", "U1", "U2", "L1", "L2", "L3", "L4", "L5", "L6"),
   label = c(paste0("Canonical parents (n = ", comma(counts$canonical_parents), ")"),
             paste0("Score retained at E = ", production_evalue, ",\nexact copy recovered,\nand chance bound \u2264 ", informative_limit, "?"),
             paste0("Chance bound \u2264 ", testable_limit, "?"),
-            "Search complete?", "Raw HSPs > 0?", "Qualifying match?", "Reached target limit?", "Additional breadth resolved?",
+            "Search complete?", "Raw HSPs > 0?", "Qualifying match?", "Reached\ntarget limit?", "Additional breadth resolved?",
             state_label("Untestable, excluded", "untestable"), state_label("Chance-limited, excluded", "chance_limited"),
             state_label("Failed or incomplete, excluded", "failed_or_incomplete"), state_label("Raw zero", "raw_zero"),
             state_label("Endpoint non-positive", "endpoint_non_positive"),
-            paste0("Target limit reached; no qualifying match\n(n = ", pair_n("cap_limited_non_positive"), ")"),
+            state_label("Target limit reached, no qualifying match", "cap_limited_non_positive"),
             state_label("Positive, unresolved breadth", "positive_unresolved_breadth"), state_label("Identified positive", "identified_positive")),
   kind = c("start", rep("question", 7), rep("excluded", 3), rep("zero", 3), rep("positive", 2)),
   x = c(question_x, question_x, question_x, question_x, question_x, question_x, cap_x, question_x,
         state_x, state_x, state_x, state_x, state_x, state_x, state_x, question_x),
-  y = c(7, 17.5, 28, 37, 46, 57, 57, 69, 17.5, 28, 37, 46, 52.5, 61.5, 69, 79.5),
+  y = c(7, 21, 35, 46, 57, 72, 72, 89, 21, 35, 46, 57, 68, 79, 89, 103),
   w = c(question_w, question_w, question_w, question_w, question_w, question_w, cap_w, question_w, rep(state_w, 7), question_w),
-  h = c(6, 11, 6, 6, 6, 6, 6, 6, rep(6, 7), 6))
+  h = c(7, 14, 7, 7, 7, 7, 10, 7, rep(9, 7), 9))
 stopifnot(!anyNA(tree_nodes$label))
 tree_edges <- export_csv(data.frame(
   from = c("S0", "T1", "T1", "T2", "T2", "Q1", "Q1", "Q2", "Q2", "Q3", "Q3", "Q4", "Q4", "Q5", "Q5"),
@@ -324,10 +323,10 @@ tree_edge_layers <- lapply(seq_len(nrow(tree_edges)), function(index) {
       mm_segment(from$x + from$w / 2, from$y, x_branch, from$y),
       mm_segment(x_branch, from$y, x_branch, to$y),
       mm_segment(x_branch, to$y, to$x - to$w / 2, to$y, head = TRUE),
-      edge_label(x_branch - 0.8, to$y + ifelse(edge$answer == "no", -1.8, 1.8), edge$answer, hjust = 1)))
+      edge_label(x_branch + 1, to$y + ifelse(edge$answer == "no", -2, 2), edge$answer)))
   }
   if (from$x == to$x) {
-    label <- if (edge$from == "T2") paste0("yes, testable (n = ", comma(testable_n[["strict"]]), " / ", comma(testable_n[["tolerant"]]), ")") else edge$answer
+    label <- ""
     list(mm_segment(from$x, from$y + from$h / 2, to$x, to$y - to$h / 2, head = TRUE),
          edge_label(from$x + 1.2, (from$y + from$h / 2 + to$y - to$h / 2) / 2, label))
   } else {
@@ -341,21 +340,22 @@ tree_edge_layers <- lapply(seq_len(nrow(tree_edges)), function(index) {
 bracket <- function(top, bottom, number) list(
   mm_segment(c(4.5, 4.5, 4.5), c(top, top, bottom), c(6.5, 4.5, 6.5), c(top, bottom, bottom), colour = grey_dark),
   step_marker(2, (top + bottom) / 2, number))
-tree_height <- 84
+tree_height <- 109
 tree_panel <- canvas_plot(tree_height, c(
-  list(mm_text(state_x - state_w / 2, 7, "End states, canonical parents (strict / tolerant)", dense_pt, colour = grey_text),
+  list(mm_text(state_x - state_w / 2, 7, paste0("S strict | T tolerant (% of ", comma(counts$canonical_parents), " parents)"), dense_pt, colour = grey_text),
        mm_rect(tree_nodes$x - tree_nodes$w / 2, tree_nodes$x + tree_nodes$w / 2, tree_nodes$y - tree_nodes$h / 2,
                tree_nodes$y + tree_nodes$h / 2, fill = tree_nodes$fill, colour = tree_nodes$border, linetype = tree_nodes$linetype),
-       mm_text(tree_nodes$x, tree_nodes$y, tree_nodes$label, base_pt, hjust = 0.5)),
-  bracket(13.5, 40, 2), bracket(43, 82.5, 3), tree_edge_layers))
+       mm_text(tree_nodes$x, tree_nodes$y, tree_nodes$label, dense_pt, hjust = 0.5)),
+  bracket(13, 50, 2), bracket(53, 108, 3), tree_edge_layers))
 figure1_legend_notes <- c(
-  "A, The four steps. Untestable, chance-limited and incomplete searches are excluded from every count. Record context defines the linear-genomic set.",
+  "A, The four steps of the screen. Untestable, chance-limited and incomplete searches are excluded from every count. Record context defines the linear-genomic set.",
   "B, Conceptual 24-nt examples. HSP: high-scoring segment pair. Two separate bars are two HSPs, each assessed alone. Every strict match is also a tolerant match.",
-  paste0("C, Evidence states in the order of assessment, with the canonical parents (strict / tolerant) per end state. Dashed outlines mark excluded states, ",
+  paste0("C, Evidence states in the order of assessment. Each end state gives the canonical parents under the strict (S) and tolerant (T) rule ",
+         "with their share of all canonical parents. Downward arrows are the answer yes. Dashed outlines mark excluded states, ",
          "white boxes counted non-positive states and grey boxes counted positive states. E: expected chance count of the search (E-value). ",
          "Step numbers refer to panel A."))
 figure1_heights <- c(workflow_height, rules_height, tree_height)
-figure1 <- assemble(workflow_panel, rules_panel, tree_panel, heights = figure1_heights) & theme(plot.margin = margin(0, 0, 0, 0))
+figure1 <- assemble(workflow_panel, rules_panel, tree_panel, heights = figure1_heights)
 figure1 <- figure1 + plot_annotation(theme = theme(plot.margin = margin(1.5, 2.5, 0.5, 2.5, "mm")))
 save_figure("figure1", figure1, sum(figure1_heights), c("Workflow steps", "Matching rules schematic", "Evidence-state flow with parent counts"),
             c("matching_examples.tsv", "manifest.json", "length_testability.tsv", "evidence_states.tsv"),
@@ -440,52 +440,64 @@ detection_points <- detection_points %>% mutate(facet = factor(facet, levels = p
   ypos = y + ifelse(rule == "strict", 0.2, -0.2), shape = ifelse(rule == "strict", 21, 24),
   colour = unname(pal_platform[as.character(facet)]))
 row_info <- detection_rows %>% transmute(facet, y, row_name, strict_n = strict_testable_n, tolerant_n = tolerant_testable_n,
-  n_label = paste0(comma(strict_testable_n), " / ", comma(tolerant_testable_n), " (", comma(planned_parents_n), ")"))
+  strict_label = comma(strict_testable_n), tolerant_label = comma(tolerant_testable_n), planned_label = comma(planned_parents_n))
 untestable_rows <- filter(row_info, strict_n == 0 & tolerant_n == 0)
 untestable_rules <- detection_points %>% filter(testable_parents == 0, !(y %in% untestable_rows$y))
 label_lookup <- setNames(row_info$row_name, row_info$y)
 top_y <- max(row_info$y)
-n_column_x <- 104
+# Count columns right of the plot area (x in data units; right edges of right-aligned columns).
+count_columns <- c(strict = 119, tolerant = 145, planned = 170)
+count_rules <- c(104, 122.5, 148.5)
 legend_keys <- c("Strict, reference (95% CI)", "Tolerant, reference (95% CI)", "Strict, control draws", "Tolerant, control draws",
                  "Control interval")
 # Separator lines between the platform blocks: at the top edge of every block but the first (y = Inf does not train the scale),
 # across the strip, row-label, plot and n columns (x in data units, drawn outside the plot area thanks to clip = "off").
 platform_separators <- distinct(row_info, facet) %>% filter(as.integer(facet) != min(as.integer(facet))) %>%
-  mutate(x = -54.5, xend = 136, y = Inf)
+  mutate(x = -54.5, xend = count_columns[["planned"]] + 1, y = Inf)
+# Light rules between neighbouring rows of one platform block.
+row_rules <- row_info %>% group_by(facet) %>% filter(y > min(y)) %>% ungroup() %>% transmute(facet, y = y - 0.5)
 legend_dummy <- data.frame(facet = factor(platform_levels[1], levels = platform_levels), x = 0, y = top_y,
                            key = factor(legend_keys, levels = legend_keys))
 detection_plot <- ggplot(filter(detection_points, testable_parents > 0)) +
   geom_segment(data = platform_separators, aes(x = x, xend = xend, y = y, yend = y), colour = grey_mid, linewidth = lw(0.5),
                inherit.aes = FALSE) +
+  geom_segment(data = row_rules, aes(x = -1, xend = count_columns[["planned"]] + 1, y = y, yend = y), colour = "#E3E3E3",
+               linewidth = lw(0.35), inherit.aes = FALSE) +
   geom_rect(aes(xmin = control_lower_pct, xmax = control_upper_pct, ymin = ypos - 0.13, ymax = ypos + 0.13),
             fill = grey_band, colour = NA) +
   geom_linerange(aes(xmin = control_lower_pct, xmax = control_upper_pct, y = ypos), colour = "#737373", linewidth = lw(1)) +
-  geom_point(aes(control_pct, ypos, shape = I(shape), colour = I(colour)), fill = "white", size = 1.2, stroke = lw(0.6)) +
-  geom_linerange(aes(xmin = reference_lower_pct, xmax = reference_upper_pct, y = ypos, colour = I(colour)), linewidth = lw(0.75)) +
-  geom_point(aes(reference_pct, ypos, shape = I(shape), colour = I(colour), fill = I(colour)), size = 1.5, stroke = lw(0.5)) +
+  geom_point(aes(control_pct, ypos, shape = I(shape), colour = I(colour)), fill = "white", size = 2.4, stroke = lw(0.7)) +
+  geom_linerange(aes(xmin = reference_lower_pct, xmax = reference_upper_pct, y = ypos, colour = I(colour)), linewidth = lw(1.0)) +
+  geom_point(aes(reference_pct, ypos, shape = I(shape), colour = I(colour), fill = I(colour)), size = 2.7, stroke = lw(0.5)) +
   geom_point(data = legend_dummy, aes(x, y, shape = key), alpha = 0, inherit.aes = FALSE) +
-  geom_text(data = untestable_rules, aes(x = 3, y = ypos, label = "not testable"), hjust = 0, size = fs(dense_pt), fontface = "italic",
+  geom_text(data = untestable_rules, aes(x = 6, y = ypos, label = "not testable"), hjust = 0, size = fs(dense_pt), fontface = "italic",
             colour = grey_text) +
   geom_text(data = untestable_rows, aes(x = 1, y = y, label = "not testable"), hjust = 0, size = fs(dense_pt),
             fontface = "italic", colour = grey_text) +
-  geom_text(data = row_info, aes(x = n_column_x, y = y, label = n_label), hjust = 0, size = fs(dense_pt)) +
-  geom_text(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 1.15),
-            aes(x = n_column_x, y = y, label = "Testable parents\nstrict / tolerant (planned)"), hjust = 0, vjust = 0.5, lineheight = 0.95,
-            size = fs(dense_pt), fontface = "bold") +
-  geom_blank(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 1.7), aes(x = 0, y = y)) +
+  geom_text(data = row_info, aes(x = count_columns[["strict"]], y = y, label = strict_label), hjust = 1, size = fs(dense_pt)) +
+  geom_text(data = row_info, aes(x = count_columns[["tolerant"]], y = y, label = tolerant_label), hjust = 1, size = fs(dense_pt)) +
+  geom_text(data = row_info, aes(x = count_columns[["planned"]], y = y, label = planned_label), hjust = 1, size = fs(dense_pt)) +
+  geom_vline(xintercept = count_rules, colour = grey_light, linewidth = lw(0.4)) +
+  geom_text(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 1.25, x = unname(count_columns),
+                              label = c("Strict", "Tolerant", "Planned")),
+            aes(x = x, y = y, label = label), hjust = 1, vjust = 0.5, size = fs(dense_pt), fontface = "bold") +
+  geom_text(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 2.25),
+            aes(x = count_rules[1], y = y, label = "Parents [n]"), hjust = 0, vjust = 0.5, size = fs(dense_pt), fontface = "bold") +
+  geom_blank(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 2.6), aes(x = 0, y = y)) +
   facet_grid(facet ~ ., scales = "free_y", space = "free_y", switch = "y") +
   scale_shape_manual(values = c(21, 24, 1, 2, 15), limits = legend_keys, name = NULL,
-    guide = guide_legend(nrow = 2, byrow = FALSE, override.aes = list(alpha = 1, size = c(1.5, 1.5, 1.2, 1.2, 2.6),
+    guide = guide_legend(nrow = 3, byrow = TRUE, override.aes = list(alpha = 1, size = c(2.7, 2.7, 2.4, 2.4, 4),
       colour = c(ink, ink, ink, ink, grey_band), fill = c(ink, ink, "white", "white", grey_band)))) +
-  scale_x_continuous("Parents with a qualifying match (%)", breaks = seq(0, 100, 25), expand = expansion(add = c(1, 1))) +
+  scale_x_continuous("Parents with a qualifying match [%]", breaks = seq(0, 100, 25), expand = expansion(add = c(1, 1))) +
   scale_y_continuous(NULL, breaks = function(limits) row_info$y[row_info$y >= limits[1] & row_info$y <= limits[2]],
                      labels = function(breaks) unname(label_lookup[as.character(breaks)]), expand = expansion(add = 0.55)) +
   coord_cartesian(xlim = c(0, 100), clip = "off") +
   theme(strip.text.y.left = element_text(angle = 0, hjust = 1, vjust = 0.5, face = "bold"), strip.placement = "outside",
         panel.spacing.y = unit(1.2, "mm"), axis.ticks.y = element_blank(), axis.line.y = element_blank(),
         legend.position = "top", legend.justification = "left", legend.key.width = unit(2.5, "mm"),
-        panel.grid.major.x = element_line(colour = "#EEEEEE", linewidth = lw(0.25)),
-        plot.margin = margin(3, 30, 1.5, 1.5, "mm"))
+        panel.grid.major.x = element_line(colour = "#DEDEDE", linewidth = lw(0.4)),
+        panel.grid.major.y = element_blank(),
+        plot.margin = margin(5, 50, 3, 3, "mm"))
 
 # Panel B: retained accessions per detected parent (strict breadth cohort, reference count above 0), one point per parent.
 breadth <- load_table("paired_breadth") %>% filter(group != "Global union") %>% group_order()
@@ -501,31 +513,46 @@ breadth_axis <- setNames(paste0(breadth_summary$group, "\nn = ", comma(breadth_s
                                 "\nMean (all):\n", formatC(breadth_summary$all_parent_mean, format = "f", digits = 2)),
                          as.character(breadth_summary$group))
 invisible(export_csv(breadth_summary, "fig3B_breadth_summary.csv"))
+table_rows <- c("Detected parents [n]", "Both zero [n]", "Mean, all parents [accessions]")
+breadth_table_data <- bind_rows(
+  data.frame(group = breadth_summary$group, row = table_rows[1], value = comma(breadth_summary$detected)),
+  data.frame(group = breadth_summary$group, row = table_rows[2], value = comma(breadth_summary$zero_pairs)),
+  data.frame(group = breadth_summary$group, row = table_rows[3], value = formatC(breadth_summary$all_parent_mean, format = "f", digits = 2))) %>%
+  mutate(group = factor(as.character(group), levels = groups), row = factor(row, levels = rev(table_rows)), row_strip = "")
+breadth_table <- ggplot(breadth_table_data, aes(group, row, label = value)) +
+  geom_text(size = fs(dense_pt)) +
+  scale_x_discrete(NULL, drop = FALSE) + scale_y_discrete(NULL) +
+  facet_grid(rows = vars(row_strip), switch = "y") +
+  theme(axis.line = element_blank(), axis.ticks = element_blank(), axis.text.x = element_blank(),
+        panel.grid = element_blank(), panel.border = element_rect(colour = grey_light, fill = NA, linewidth = lw(0.4)),
+        strip.placement = "outside", strip.text.y.left = element_blank(), plot.margin = margin(1, 12, 3, 3, "mm"))
 breadth_breaks <- c(1, 10, 100, 1000)
 breadth_breaks <- breadth_breaks[breadth_breaks <= max(10, max(breadth_points$reference_accessions, 1) * 1.5)]
 # Panel B carries an empty left strip like panel A. Without it, patchwork places the y-axis of B in the strip column of A, far left
 # of the plot area, so the y- and x-axes do not meet. free(type = "label") then keeps the axis title next to the axis.
 breadth_plot <- ggplot(mutate(breadth_points, row_strip = ""), aes(group, reference_accessions, colour = group)) +
-  ggbeeswarm::geom_quasirandom(width = 0.32, size = 0.9, alpha = 0.85, stroke = 0) +
+  ggbeeswarm::geom_quasirandom(width = 0.32, size = 2.1, alpha = 0.85, stroke = 0) +
   scale_colour_manual(values = colours, guide = "none") +
-  scale_x_discrete(NULL, labels = breadth_axis, drop = FALSE) +
-  scale_y_continuous("Retained accessions\nper detected parent", transform = pseudo_log, breaks = breadth_breaks, labels = comma,
+  scale_x_discrete(NULL, labels = groups, drop = FALSE) +
+  scale_y_continuous("Retained accessions\nper detected parent [n]", transform = pseudo_log, breaks = breadth_breaks, labels = comma,
                      limits = c(0.8, NA)) +
   facet_grid(rows = vars(row_strip), switch = "y") +
-  theme(axis.text.x = element_text(size = dense_pt * AXIS_TEXT_SCALE, lineheight = 0.95), plot.margin = margin(3, 30, 1.5, 1.5, "mm"),
+  theme(axis.text.x = element_text(size = base_pt * AXIS_TEXT_SCALE, face = "bold"), plot.margin = margin(5, 12, 1, 3, "mm"),
         strip.placement = "outside", strip.text.y.left = element_blank())
 highest_control <- max(breadth$control_mean)
 figure2_legend_notes <- c(
   paste0("A, Detection per display class and per platform union. Circles: strict. Triangles: tolerant. Filled markers: references with 95% ",
          "Clopper-Pearson intervals. Open markers: the mean of the ", draws_per_parent, " control draws per parent, on a grey band that ",
-         "shows the relative-entropy Hoeffding interval of the control mean (Methods). The n column gives the testable, complete and resolved ",
-         "parents per rule and, in parentheses, the planned parents of the row. Classes share parents, so class rows need not sum to the union row."),
+         "shows the relative-entropy Hoeffding interval of the control mean (Methods). The count columns give the testable, complete and resolved ",
+         "parents under the strict and the tolerant rule and all planned parents of the row. Classes share parents, so class rows need not sum to the union row."),
   paste0("B, Retained accessions per detected parent in the strict breadth cohort, one point per parent, on a pseudo-logarithmic axis. ",
-         "n: parents with a reference count above 0. Both 0: parents with zero reference and control breadth. Mean (all): ",
-         "reference breadth averaged over every parent in the strict breadth cohort, including zeros. The highest ",
+         "The table gives the detected parents (reference count above 0), the parents with zero reference and control breadth (both zero), ",
+         "and the reference breadth averaged over every parent in the strict breadth cohort, including zeros. The highest ",
          "control mean is ", format(signif(highest_control, 2), nsmall = 0), " accessions."))
-figure2_heights <- c(4.6 * max(row_info$y) + 30, 55)
-figure2 <- assemble(detection_plot, free(breadth_plot, type = "label", side = "l"), heights = figure2_heights)
+figure2_heights <- c(150, 92)
+breadth_combined <- wrap_elements(full = (free(breadth_plot, type = "label", side = "l") / free(breadth_table, type = "label", side = "l")) +
+  plot_layout(heights = c(62, 18)))
+figure2 <- assemble(detection_plot, breadth_combined, heights = figure2_heights)
 save_figure("figure2", figure2, sum(figure2_heights), c("Detection by class and union with intervals", "Breadth per detected parent"),
   c("detection.tsv", "paired_breadth.tsv"),
   "Descriptive construct-level matches in rule-specific testable cohorts. Untestable and chance-limited parents are excluded",
@@ -551,7 +578,7 @@ reason_levels <- c(
   version_mismatch = "Version mismatch", length_conflict = "Length conflict",
   conflicting_record_evidence = "Conflicting evidence", unresolved_id = "Unresolved identifier",
   identifier_not_normalised = "Identifier not normalised", unresolved_identifier = "Unresolved identifier")
-state_labels <- c(included = "Included", excluded = "Excluded\n(in order of\napplication)", unresolved = "Unresolved")
+state_labels <- c(included = "Included", excluded = "Excluded", unresolved = "Unresolved")
 flow <- load_table("eligibility_flow")
 stopifnot(all(flow$reason %in% names(reason_levels)), all(flow$state %in% names(state_labels)))
 stopifnot(sum(flow$accessions[!(flow$state == "unresolved" & flow$reason == "unresolved_identifier")]) == counts$testable_strict_accessions)
@@ -566,14 +593,14 @@ flow <- flow %>% mutate(state_label = factor(unname(state_labels[state]), levels
   reason_label = factor(reason_label, levels = rev(unique(reason_label))))
 flow_plot <- ggplot(flow, aes(accessions, reason_label)) +
   geom_segment(aes(x = 0, xend = accessions, yend = reason_label, colour = state, linetype = state), linewidth = lw(1)) +
-  geom_point(aes(colour = state, fill = state), shape = 21, size = 1.6, stroke = lw(0.75)) +
+  geom_point(aes(colour = state, fill = state), shape = 21, size = 2.3, stroke = lw(0.75)) +
   geom_text(aes(x = ifelse(accessions == 0, 20, accessions), label = comma(accessions)), hjust = -0.35, size = fs(dense_pt)) +
   facet_grid(state_label ~ ., scales = "free_y", space = "free_y", switch = "y") +
   scale_colour_manual(values = c(included = grey_dark, excluded = grey_mid, unresolved = grey_dark), guide = "none") +
   scale_fill_manual(values = c(included = grey_dark, excluded = grey_mid, unresolved = "white"), guide = "none") +
   scale_linetype_manual(values = c(included = "solid", excluded = "solid", unresolved = "dotted"), guide = "none") +
   # The identifier format accession.version is set in italics so that it reads as one term.
-  scale_x_continuous(expression("Distinct" ~ italic("accession.version") ~ "records"), labels = comma, expand = expansion(mult = c(0, 0.1))) +
+  scale_x_continuous("Accession.version records [n]", labels = comma, expand = expansion(mult = c(0, 0.1))) +
   scale_y_discrete(NULL) +
   coord_cartesian(clip = "off") +
   theme(strip.text.y.left = element_text(angle = 0, hjust = 1, vjust = 0.5, face = "bold", size = dense_pt), axis.ticks.y = element_blank(),
@@ -621,17 +648,17 @@ if (nrow(curve_labels)) {
 ecdf_breaks <- seq(0, 1, 0.25)
 distance_plot <- ggplot() +
   geom_vline(xintercept = main_window, linetype = "dashed", colour = grey_dark, linewidth = lw(0.5)) +
-  stat_ecdf(data = dense_points, aes(distance, colour = group), geom = "step", pad = FALSE, linewidth = lw(0.75)) +
-  geom_point(data = sparse_points, aes(distance, y, colour = group), size = 1.3, alpha = 0.9) +
+  stat_ecdf(data = dense_points, aes(distance, colour = group), geom = "step", pad = FALSE, linewidth = lw(1.0)) +
+  geom_point(data = sparse_points, aes(distance, y, colour = group), size = 2.2, alpha = 0.9) +
   geom_text(data = data.frame(part = "ecdf"), aes(x = main_window * 1.4, y = 0.80, label = paste0("W = ", comma(main_window), " nt")),
             hjust = 0, size = fs(dense_pt)) +
   (if (nrow(curve_labels)) geom_text(data = curve_labels, aes(x = x, y = y, label = label, hjust = hjust, vjust = vjust, colour = group),
                                      size = fs(dense_pt))) +
   facet_grid(factor(part, levels = c("ecdf", "sparse")) ~ ., scales = "free_y", space = "free_y") +
   scale_colour_manual(values = colours, guide = "none") +
-  scale_x_continuous("Distance to nearest record end (nt)", transform = pseudo_log, breaks = distance_breaks, labels = label_power_expr,
+  scale_x_continuous("Distance to nearest record end [nt]", transform = pseudo_log, breaks = distance_breaks, labels = label_power_expr,
                      limits = c(0, distance_max * 1.05)) +
-  scale_y_continuous("Cumulative events (%)", breaks = function(limits) if (limits[2] > 0.5) ecdf_breaks else sort(unname(sparse_y)),
+  scale_y_continuous("Cumulative events [%]", breaks = function(limits) if (limits[2] > 0.5) ecdf_breaks else sort(unname(sparse_y)),
                      labels = function(breaks) ifelse(breaks >= 0, as.character(round(100 * breaks)), unname(axis_lookup[as.character(breaks)])),
                      expand = expansion(add = 0.07)) +
   coord_cartesian(clip = "off") +
@@ -659,23 +686,23 @@ terminal <- terminal %>% mutate(group = factor(group, levels = groups),
 header_group <- factor(groups[groups %in% terminal$group][1], levels = groups)
 terminal_header <- data.frame(group = header_group, variant = factor(rev(levels(terminal$variant))[1], levels = levels(terminal$variant)))
 terminal_plot <- ggplot(terminal, aes(y = variant)) +
-  geom_linerange(aes(xmin = 100 * observed_lower, xmax = 100 * observed_upper, colour = group), linewidth = lw(0.75), na.rm = TRUE) +
-  geom_point(aes(x = 100 * observed_fraction, shape = variant, colour = group), fill = "white", size = 1.4, na.rm = TRUE) +
+  geom_linerange(aes(xmin = 100 * observed_lower, xmax = 100 * observed_upper, colour = group), linewidth = lw(1.0), na.rm = TRUE) +
+  geom_point(aes(x = 100 * observed_fraction, shape = variant, colour = group), fill = "white", size = 2.8, stroke = lw(0.8), na.rm = TRUE) +
   # The expected share is a drawn tick (a character shape would use the device font, not Arial). It has its own legend key, so the
   # figure itself says what the tick is.
   geom_segment(aes(x = 100 * expected_fraction, xend = 100 * expected_fraction, y = as.numeric(variant) - 0.32, yend = as.numeric(variant) + 0.32,
-                   linetype = "Expected share under uniform placement"), colour = ink, linewidth = lw(0.75), na.rm = TRUE, key_glyph = "vline") +
+                   linetype = "Expected share under uniform placement"), colour = ink, linewidth = lw(1.0), na.rm = TRUE, key_glyph = "vline") +
   geom_text(aes(x = 106, label = kn_label), hjust = 0, size = fs(dense_pt)) +
-  geom_text(aes(x = 138, label = oe_label, colour = I(oe_colour)), hjust = 0, size = fs(dense_pt)) +
+  geom_text(aes(x = 133, label = oe_label, colour = I(oe_colour)), hjust = 0, size = fs(dense_pt)) +
   geom_text(data = terminal_header, aes(x = 106, y = 4.85, label = "k/n"), hjust = 0, size = fs(dense_pt), fontface = "bold") +
-  geom_text(data = terminal_header, aes(x = 138, y = 4.85, label = "O/E"), hjust = 0, size = fs(dense_pt), fontface = "bold") +
+  geom_text(data = terminal_header, aes(x = 133, y = 4.85, label = "O/E"), hjust = 0, size = fs(dense_pt), fontface = "bold") +
   facet_grid(group ~ ., switch = "y") +
   scale_colour_manual(values = colours, guide = "none") +
   scale_shape_manual(values = variant_shapes, breaks = unname(variant_labels), name = "Observed share (95% CI)",
                      guide = guide_legend(ncol = 2, order = 1, override.aes = list(colour = ink))) +
   scale_linetype_manual(values = c("Expected share under uniform placement" = "solid"), name = NULL,
                         guide = guide_legend(order = 2, override.aes = list(colour = ink))) +
-  scale_x_continuous(paste0("Events within ", comma(main_window), " nt of a record end (%)"), breaks = seq(0, 100, 25),
+  scale_x_continuous(paste0("Events within ", comma(main_window), " nt of a record end [%]"), breaks = seq(0, 100, 25),
                      expand = expansion(add = 2)) +
   scale_y_discrete(NULL, expand = expansion(add = 0.6)) +
   coord_cartesian(xlim = c(0, 100), clip = "off") +
@@ -683,7 +710,8 @@ terminal_plot <- ggplot(terminal, aes(y = variant)) +
         axis.ticks.y = element_blank(), panel.spacing.y = unit(1.2, "mm"), legend.position = "bottom",
         legend.box = "vertical", legend.box.just = "left", legend.spacing.y = unit(0.6, "mm"),
         legend.title = element_text(size = dense_pt), legend.title.position = "top",
-        legend.text = element_text(size = dense_pt), legend.key.height = unit(2.6, "mm"), plot.margin = margin(3, 26, 1.5, 1.5, "mm"))
+        legend.text = element_text(size = dense_pt), legend.key.height = unit(4.2, "mm"), legend.location = "panel",
+        legend.justification = "left", plot.margin = margin(3, 36, 1.5, 1.5, "mm"))
 figure3_legend_notes <- c(
   paste0("A, Eligibility of the ", flow_count("included"), " + ", flow_count("excluded"), " + ", flow_count("unresolved"), " = ",
          comma(sum(flow_totals$accessions)), " accession.version records with strict matches of testable queries. ",
@@ -698,8 +726,8 @@ figure3_legend_notes <- c(
          "ratios for sparse groups are descriptive. n.e.: no eligible events. ",
          "One event per accession or BioProject is chosen by a deterministic hash of event identifiers and coordinates, without ranking by end distance. A stored record end is not necessarily a ",
          "chromosome end."))
-figure3_heights <- c(42, 70)
-figure3 <- assemble(flow_plot, distance_plot, terminal_plot, design = "AA\nBC", heights = figure3_heights)
+figure3_heights <- c(60, 80, 100)
+figure3 <- assemble(flow_plot, distance_plot, terminal_plot, heights = figure3_heights)
 save_figure("figure3", figure3, sum(figure3_heights) + 3, c("Accession eligibility", "End-distance distribution", "Terminal share with intervals"),
   c("eligibility_flow.tsv", "position_events.tsv", "position_sensitivity.tsv"),
   "Strict, a priori testable events of every condition. Ordered eligibility reasons. Descriptive geometry with unit-level sensitivities",
@@ -725,9 +753,9 @@ spike_summary <- export_csv(spikes %>% group_by(database, length_nt = length) %>
     diagnostic_recovered = sum(permissive_diagnostic_recovered), exact_evalue = unique(calibrated_exact_evalue),
     effective_search_space = unique(effective_search_space), .groups = "drop") %>%
   arrange(match(database, names(database_labels)), length_nt), "fig5A_spike_recovery.csv")
-length_breaks <- c(8, 10, 16, 24, 32, 40, 61, 90)
-strict_label <- "Strict (exact full length)"
-tolerant_label <- "Tolerant (minimum qualifying score)"
+length_breaks <- c(8, 16, 24, 32, 61, 90)
+strict_label <- "Strict: exact full length"
+tolerant_label <- "Tolerant: minimum score"
 # The benchmark is named "benchmark" in visible text, with a multiplication sign for "x 10".
 benchmark_series <- "Exact E-value at core_nt / 10 and \u00d7 10 (benchmark)"
 missed_marker <- "Benchmark exact spikes of testable lengths missed at E = 10"
@@ -783,27 +811,33 @@ floor_label <- function(breaks) lapply(breaks, function(value) {
 curve_types <- c("E-value at minimum score" = "solid", "Chance bound" = "longdash")
 curve_lines <- curve_lines %>% mutate(series = recode(series, "E-value at minimum score (core_nt)" = "E-value at minimum score",
                                                       "Chance bound (core_nt)" = "Chance bound"))
+size_band <- spike_summary %>% filter(database != "core_nt") %>% select(length_nt, database, exact_evalue) %>%
+  pivot_wider(names_from = database, values_from = exact_evalue) %>%
+  mutate(rule = factor(strict_label, levels = levels(curve_data$rule)))
 evalue_plot <- ggplot(curve_data, aes(length_nt)) +
+  geom_ribbon(data = size_band, aes(x = length_nt, ymin = pmax(core_nt_div10, y_floor), ymax = pmax(core_nt_x10, y_floor)),
+    inherit.aes = FALSE, fill = "#B9D2DF", alpha = 0.65) +
   geom_hline(data = limit_lines, aes(yintercept = y, colour = I(colour), linetype = I(linetype)), linewidth = lw(0.5)) +
   geom_vline(data = first_testable_length, aes(xintercept = length_nt), linetype = "dashed", colour = grey_dark, linewidth = lw(0.5)) +
   geom_text(data = first_testable_length, aes(x = length_nt * 1.04, y = 3e8, label = label), hjust = 0, size = fs(dense_pt)) +
   geom_line(data = filter(curve_lines, series != benchmark_series), aes(y = expectation, linetype = series, group = interaction(series, database)),
-            colour = grey_mid, linewidth = lw(0.75)) +
-  geom_line(data = filter(curve_lines, series == benchmark_series), aes(y = expectation, group = interaction(series, database)),
-            colour = grey_mid, linewidth = lw(0.6), linetype = "dotted") +
-  geom_point(data = length_points, aes(y = y_plot, fill = state), shape = 21, colour = grey_dark, size = 1.5, stroke = lw(0.5)) +
+            colour = grey_mid, linewidth = lw(1.0)) +
+
+  geom_point(data = length_points, aes(y = y_plot, fill = state), shape = 21, colour = grey_dark, size = 2.6, stroke = lw(0.6)) +
   (if (nrow(missed)) geom_point(data = missed, aes(y = y_plot), shape = 4, colour = accent_alert, size = 1.8, stroke = lw(1))) +
-  geom_text(data = size_labels, aes(x = length_nt * 0.93, y = exact_evalue, label = label), hjust = 1, size = fs(dense_pt), colour = grey_text) +
+  geom_text(data = data.frame(rule = factor(strict_label, levels = levels(curve_data$rule))),
+    aes(x = 30, y = 3e4, label = "Database size\n0.1\u00d7 to 10\u00d7"), inherit.aes = FALSE, lineheight = 0.95,
+    hjust = 0, size = fs(dense_pt), colour = "#28556D") +
   geom_text(data = mutate(limit_lines, rule = factor(tolerant_label, levels = levels(curve_data$rule))),
-    aes(x = 125, y = y, label = label, colour = I(colour), vjust = vjust), hjust = 1, size = fs(dense_pt)) +
+    aes(x = 104, y = y, label = label, colour = I(colour), vjust = vjust), hjust = 1, size = fs(dense_pt)) +
   facet_wrap(~rule, nrow = 1) +
   scale_fill_manual(values = state_point_fill, labels = state_keys, name = NULL, drop = FALSE,
-                    guide = guide_legend(order = 1, override.aes = list(size = 1.6))) +
+                    guide = guide_legend(order = 1, override.aes = list(size = 2.6))) +
   scale_linetype_manual(values = curve_types, name = NULL, guide = guide_legend(order = 2, override.aes = list(colour = grey_mid))) +
-  scale_x_log10("Query length (nt)", breaks = length_breaks, limits = c(6, 125), expand = expansion(mult = 0)) +
+  scale_x_log10("Query length [nt]", breaks = length_breaks, limits = c(6, 108), expand = expansion(mult = 0)) +
   scale_y_log10("Expected chance count", breaks = 10^seq(-12, 9, 3), labels = function(breaks) as.expression(floor_label(breaks))) +
   coord_cartesian(ylim = c(y_floor, y_ceiling), expand = FALSE, clip = "on") +
-  theme(legend.position = "bottom", legend.box = "horizontal", legend.key.width = unit(5, "mm"), legend.spacing.x = unit(1, "mm"),
+  theme(legend.position = "bottom", legend.box = "vertical", legend.key.width = unit(5, "mm"), legend.spacing.x = unit(1, "mm"),
         strip.text = element_text(hjust = 0.5), panel.spacing.x = unit(4, "mm"))
 
 case_headings <- c(terminal = "Terminal match", synthetic_or_vector = "Synthetic or vector record", internal_or_ambiguous = "Internal match")
@@ -830,7 +864,7 @@ if (nrow(cases)) {
   cases$display_left_flank[is.na(cases$display_left_flank)] <- ""
   cases$display_right_flank[is.na(cases$display_right_flank)] <- ""
   case_data <- export_csv(data.frame(
-    panel = LETTERS[1 + seq_len(nrow(cases))], category = cases$category, accession_version = cases$accession_version,
+    panel = as.character(as.roman(seq_len(nrow(cases)))), category = cases$category, accession_version = cases$accession_version,
     organism = cases$organism, organism_italic = verification$organism_italic, topology = cases$topology, molecule = cases$molecule,
     record_type = cases$record_type, record_context = cases$context, record_length_nt = cases$record_length, match_start = cases$lower,
     match_end = cases$upper, match_length_nt = nchar(cases$qseq),
@@ -857,16 +891,16 @@ invisible(export_csv(data.frame(
 # a fixed window of the same width for every case, coordinates at both ends, the match bold on a light tint of the platform
 # colour of the query, barcode or index segments on a darker tint.
 track_x0 <- 20
-track_x1 <- if (any(case_data$topology == "linear")) 112 else figure_width_mm - 3
-inset_x0 <- 126
+track_x1 <- if (any(case_data$topology == "linear")) 108 else figure_width_mm - 3
+inset_x0 <- 129
 inset_x1 <- figure_width_mm - 3
 minimum_marker_mm <- 0.9
-sequence_x0 <- 36
+sequence_x0 <- 44
 # Two lines preserve the full 91-nt window while allowing larger sequence letters.
-sequence_pt <- 7.5
+sequence_pt <- 9
 sequence_line_bases <- 50
 case_window <- if (nrow(case_data)) max(case_data$match_length_nt) + 40 else 0
-sequence_dx <- 1.8
+sequence_dx <- 2.05
 nice_length <- function(target) {
   candidates <- as.vector(outer(c(1, 2, 5), 10^(0:9)))
   max(candidates[candidates <= target])
@@ -880,9 +914,9 @@ case_header <- function(row, y) {
   strand <- ifelse(row$display_orientation == "-", "minus", "plus")
   rest <- paste0(", ", paste(type_parts, collapse = " "), ", ", comma(row$record_length_nt), " nt")
   organism <- if (isTRUE(row$organism_italic)) paste0("italic(", quote(row$organism), ")") else quote(row$organism)
-  label <- paste0("bold(", quote(paste0(case_headings[[row$category]], ", ", row$accession_version, ".  ")), ")*", organism, "*", quote(rest))
-  list(mm_text(5, y, label, base_pt, parse = TRUE),
-       mm_text(5, y + 3.4, paste0(display_query(row$query_id), ", ", row$match_length_nt, "-nt exact match on the ", strand, " strand"), base_pt))
+  label <- paste0("bold(", quote(paste0(row$panel, ". ", case_headings[[row$category]], ", ", row$accession_version, ".  ")), ")*", organism, "*", quote(rest))
+  list(mm_text(5, y, label, dense_pt, parse = TRUE),
+       mm_text(5, y + 4.6, paste0(display_query(row$query_id), ", ", row$match_length_nt, "-nt exact match on the ", strand, " strand"), base_pt))
 }
 record_case_panel <- function(row) {
   circular <- row$topology == "circular"
@@ -891,13 +925,13 @@ record_case_panel <- function(row) {
   length_nt <- row$record_length_nt
   layers <- case_header(row, 3.2)
   if (circular) {
-    centre_x <- track_x0 + 8; centre_y <- 16; radius <- 6.2
+    centre_x <- track_x0 + 8; centre_y <- 19; radius <- 6.2
     angle <- seq(0, 2 * pi, length.out = 361)
     match_angle <- 2 * pi * ((row$match_start - 1 + row$match_end) / 2) / length_nt
     marker <- c(sin(match_angle), -cos(match_angle))
     layers <- c(layers, list(
       annotate("path", x = centre_x + radius * sin(angle), y = centre_y - radius * cos(angle), colour = grey_light, linewidth = lw(3)),
-      mm_segment(centre_x, centre_y - radius + 1.1, centre_x, centre_y - radius - 1.1, colour = ink, linewidth = lw(0.75)),
+      mm_segment(centre_x, centre_y - radius + 1.1, centre_x, centre_y - radius - 1.1, colour = ink, linewidth = lw(1.0)),
       mm_segment(centre_x + (radius - 2) * marker[1], centre_y + (radius - 2) * marker[2],
                  centre_x + (radius + 2) * marker[1], centre_y + (radius + 2) * marker[2], colour = marker_colour, linewidth = lw(3)),
       mm_text(centre_x, centre_y, paste0(comma(length_nt), "\nnt"), dense_pt, hjust = 0.5),
@@ -911,12 +945,12 @@ record_case_panel <- function(row) {
     distance <- row$distance_to_nearest_end_nt
     scale_nt <- nice_length(length_nt / 4)
     layers <- c(layers, list(
-      mm_rect(track_x0, track_x1, 12.8, 15.2, fill = "#EEEEEE", colour = grey_mid),
-      mm_rect(marker_centre - marker_width / 2, marker_centre + marker_width / 2, 11.6, 16.4, fill = marker_colour),
-      mm_text(track_x0, 18.2, "1", dense_pt, hjust = 0.5), mm_text(track_x1, 18.2, comma(length_nt), dense_pt, hjust = 1),
-      mm_segment(track_x0, 21.6, position_x(scale_nt), 21.6, colour = ink, linewidth = lw(1)),
-      mm_text(position_x(scale_nt) + 1.5, 21.6, length_text(scale_nt), dense_pt),
-      mm_text(marker_centre + ifelse(marker_centre > (track_x0 + track_x1) / 2, marker_width / 2, -marker_width / 2), 9.6,
+      mm_rect(track_x0, track_x1, 15.8, 18.2, fill = "#EEEEEE", colour = grey_mid),
+      mm_rect(marker_centre - marker_width / 2, marker_centre + marker_width / 2, 14.6, 19.4, fill = marker_colour),
+      mm_text(track_x0, 21.2, "1", dense_pt, hjust = 0.5), mm_text(track_x1, 21.2, comma(length_nt), dense_pt, hjust = 1),
+      mm_segment(track_x0, 24.6, position_x(scale_nt), 24.6, colour = ink, linewidth = lw(1)),
+      mm_text(position_x(scale_nt) + 1.5, 24.6, length_text(scale_nt), dense_pt),
+      mm_text(marker_centre + ifelse(marker_centre > (track_x0 + track_x1) / 2, marker_width / 2, -marker_width / 2), 12.4,
               paste0("Match ", comma(row$match_start), "\u2013", comma(row$match_end)), dense_pt,
               hjust = ifelse(marker_centre > (track_x0 + track_x1) / 2, 1, 0))))
     # Zoom of the nearest record end: window of 1, 2 or 5 x 10^k nt, at least 100 nt and at least 1.3 times distance plus match.
@@ -929,16 +963,16 @@ record_case_panel <- function(row) {
     end_x <- if (nearest_left) inset_x0 else inset_x1
     edge_x <- if (nearest_left) zoom_start else zoom_end
     layers <- c(layers, list(
-      mm_segment(position_x(zoom_from), 15.2, inset_x0, 15.2, colour = grey_mid, linewidth = lw(0.25), linetype = "dotted"),
-      mm_segment(position_x(zoom_to), 12.8, inset_x1, 12.8, colour = grey_mid, linewidth = lw(0.25), linetype = "dotted"),
-      mm_rect(inset_x0, inset_x1, 12.8, 15.2, fill = "#EEEEEE", colour = grey_mid),
-      mm_rect(zoom_start, max(zoom_end, zoom_start + minimum_marker_mm), 11.6, 16.4, fill = marker_colour),
-      mm_text((inset_x0 + inset_x1) / 2, 9.6, paste0(if (nearest_left) "First " else "Last ", length_text(zoom_nt), " of the record"),
+      mm_segment(position_x(zoom_from), 18.2, inset_x0, 18.2, colour = grey_mid, linewidth = lw(0.25), linetype = "dotted"),
+      mm_segment(position_x(zoom_to), 15.8, inset_x1, 15.8, colour = grey_mid, linewidth = lw(0.25), linetype = "dotted"),
+      mm_rect(inset_x0, inset_x1, 15.8, 18.2, fill = "#EEEEEE", colour = grey_mid),
+      mm_rect(zoom_start, max(zoom_end, zoom_start + minimum_marker_mm), 14.6, 19.4, fill = marker_colour),
+      mm_text((inset_x0 + inset_x1) / 2, 12.4, paste0(if (nearest_left) "First " else "Last ", length_text(zoom_nt), " of the record"),
               dense_pt, hjust = 0.5),
-      mm_text(inset_x0, 18.2, comma(zoom_from + 1), dense_pt, hjust = 0), mm_text(inset_x1, 18.2, comma(zoom_to), dense_pt, hjust = 1),
-      annotate("segment", x = min(end_x, edge_x), xend = max(end_x, edge_x), y = 21.6, yend = 21.6, colour = ink, linewidth = lw(0.5),
+      mm_text(inset_x0, 21.2, comma(zoom_from + 1), dense_pt, hjust = 0), mm_text(inset_x1, 21.2, comma(zoom_to), dense_pt, hjust = 1),
+      annotate("segment", x = min(end_x, edge_x), xend = max(end_x, edge_x), y = 24.6, yend = 24.6, colour = ink, linewidth = lw(0.5),
                arrow = arrow(length = unit(1, "mm"), ends = "both", type = "closed", angle = 22)),
-      mm_text(if (nearest_left) inset_x0 else inset_x1, 24, paste0(comma(distance), " nt to the record end"), dense_pt,
+      mm_text(if (nearest_left) inset_x0 else inset_x1, 27.4, paste0(comma(distance), " nt to the record end"), dense_pt,
               hjust = if (nearest_left) 0 else 1)))
   }
   # Sequence window: case_window bases with the match centred where the record allows it.
@@ -969,7 +1003,7 @@ record_case_panel <- function(row) {
     local_match <- which(indices %in% match_index)
     other <- setdiff(seq_along(indices), local_match)
     x <- sequence_x0 + (seq_along(indices) - 0.5) * sequence_dx
-    record_y <- 29.6 + 8.5 * ((offset - 1) / sequence_line_bases)
+    record_y <- 33 + 8.5 * ((offset - 1) / sequence_line_bases)
     query_y <- record_y + 4
     direction <- if (minus) -1 else 1
     line_first <- first_position + direction * (indices[1] - 1)
@@ -992,35 +1026,37 @@ record_case_panel <- function(row) {
       mm_text(coordinate_x1, record_y, "3\u2032", dense_pt, hjust = 0.5),
       mm_text(coordinate_x1 + 1.8, record_y, comma(line_last), dense_pt, hjust = 0),
       mm_text(x[other], record_y, subject[indices[other]], sequence_pt, hjust = 0.5, family = FONT_MONO, colour = grey_text),
-      mm_text(x[other], query_y, full_query[indices[other]], sequence_pt, hjust = 0.5, family = FONT_MONO, colour = grey_light),
+      mm_text(x[other], query_y, full_query[indices[other]], sequence_pt, hjust = 0.5, family = FONT_MONO, colour = grey_text),
       mm_text(x[local_match], record_y, subject[indices[local_match]], sequence_pt, "bold", hjust = 0.5, family = FONT_MONO),
       mm_text(x[local_match], query_y, full_query[indices[local_match]], sequence_pt, "bold", hjust = 0.5, family = FONT_MONO)))
   }
+  if (row$panel != "I") layers <- c(list(mm_segment(0, 0.4, figure_width_mm, 0.4, colour = grey_light, linewidth = lw(0.4))), layers)
   canvas_plot(case_height, layers)
 }
-case_height <- 45
+case_height <- 51
 case_panels <- lapply(seq_len(nrow(case_data)), function(index) record_case_panel(case_data[index, ]))
 case_heights <- rep(case_height, length(case_panels))
 if (!length(case_panels)) {
   case_panels <- list(canvas_plot(12, list(mm_text(5, 5, "No record case was selected. The record-case selection tables list the category status."))))
   case_heights <- 12
 }
-case_ids <- if (nrow(case_data)) paste0(case_data$panel, ", ", case_data$query_id, collapse = "; ") else ""
+case_ids <- if (nrow(case_data)) paste0(case_data$query_id, " (", case_data$panel, ")", collapse = ", ") else ""
 figure4_legend_notes <- c(
   paste0("A, A priori testability against query length for the accepted core_nt dimensions at E = ", production_e, ". Points: every panel length ",
          "at the E-value of its minimum qualifying score, coded by its testability state. Solid curve: E-value at the minimum qualifying score. ",
-         "Long-dashed curve: chance bound. Dotted curves (\u00d710, /10): exact E-values at ten times and one tenth of the database size ",
-         "(benchmark). Horizontal lines: E = ", production_e, " and the chance limits ", unique(curves$informativeness_limit), " and ",
+         "Long-dashed curve: chance bound. Shaded band: exact E-values from one tenth to ten times the database size ",
+         "(benchmark), a database-size range and not a confidence interval. Horizontal lines: E = ", production_e, " and the chance limits ", unique(curves$informativeness_limit), " and ",
          unique(curves$testable_chance_limit), ". Vertical dashed lines: the shortest testable length per rule. ", spike_text),
-  "B\u2013D, The record cases, selected by a fixed rule from strict matches of testable queries and verified against the local database.",
+  "B, Representative record cases I\u2013III, selected by a fixed rule from strict matches of testable queries and verified against the local database.",
   paste0("Linear records are drawn to scale with a scale bar; the zoom shows the record end nearest to the match. Position 1 of a circular ",
          "record is its stored origin. Match markers and sequence tints use the platform colour of the query; the darker tint marks the ",
          "barcode or index segment. Sequences show ", case_window, " nt of the record strand that carries the query in its searched orientation, ",
          "in two lines, with record coordinates at both ends of each line. Dots mark positions outside the query. ",
          "Match markers are enlarged for visibility. Query identifiers: ", case_ids, "."))
-figure4_heights <- c(64, case_heights)
+figure4_heights <- c(84, sum(case_heights) + 4)
 # The record diagrams are millimetre canvases over the full width, so they are not aligned with the plot area of panel A.
-figure4 <- assemble(c(list(evalue_plot), lapply(case_panels, function(panel) wrap_elements(full = panel))), heights = figure4_heights)
+case_group <- wrap_elements(full = wrap_plots(case_panels, ncol = 1, heights = case_heights))
+figure4 <- assemble(evalue_plot, case_group, heights = figure4_heights)
 save_figure("figure4", figure4, sum(figure4_heights),
   c("A priori testability and exact-spike recovery against query length", paste("Record diagram:", unname(case_headings[case_data$category]))),
   c("length_testability.tsv", "short_query_detectability.tsv", "record_cases.tsv", "record_case_verification.tsv"),
@@ -1052,7 +1088,7 @@ properties <- properties %>%
 length_counts <- properties %>% count(group, condition_label, length, name = "parents")
 composition_counts <- properties %>% count(group, condition_label, gc_fraction, name = "parents")
 property_count_limit <- max(c(length_counts$parents, composition_counts$parents))
-property_size <- scale_size_continuous(limits = c(1, property_count_limit), range = c(1, 3),
+property_size <- scale_size_continuous(limits = c(1, property_count_limit), range = c(1.7, 4),
   breaks = c(1, 100, 200), name = "Parents at value")
 first_testable <- function(rule) min(testability$query_length[testability$endpoint == rule & testability$testability == "testable"])
 strict_first <- first_testable("strict")
@@ -1064,13 +1100,13 @@ stopifnot(min(properties$length) >= strict_first)
 tolerant_line <- any(properties$length < tolerant_first)
 length_plot <- ggplot(length_counts, aes(length, condition_label, colour = group)) +
   (if (tolerant_line) geom_vline(xintercept = tolerant_first - 0.5, colour = grey_dark, linetype = "dotted", linewidth = lw(0.5))) +
-  geom_point(aes(size = parents), alpha = 0.6, stroke = 0) + property_size +
+  geom_point(aes(size = parents), alpha = 0.85, stroke = 0) + property_size +
   scale_colour_manual(values = colours, guide = "none") +
-  scale_x_continuous("Length (nt)", limits = c(0, 120), breaks = sort(unique(c(0, strict_first, if (tolerant_line) tolerant_first, 60, 90, 120)))) +
+  scale_x_continuous("Length [nt]", limits = c(0, 120), breaks = sort(unique(c(0, strict_first, if (tolerant_line) tolerant_first, 60, 90, 120)))) +
   labs(y = NULL) + theme(axis.text.y = element_text(size = dense_pt * AXIS_TEXT_SCALE))
 composition_plot <- ggplot(composition_counts, aes(gc_fraction * 100, condition_label, colour = group)) +
-  geom_point(aes(size = parents), alpha = 0.6, stroke = 0) + property_size +
-  scale_colour_manual(values = colours, guide = "none") + scale_x_continuous("GC (%)", limits = c(0, 100)) +
+  geom_point(aes(size = parents), alpha = 0.85, stroke = 0) + property_size +
+  scale_colour_manual(values = colours, guide = "none") + scale_x_continuous("GC [%]", limits = c(0, 100)) +
   labs(y = NULL) + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
 properties_panel <- wrap_elements(full = ((length_plot | composition_plot) + plot_layout(widths = c(1.5, 0.75), guides = "collect")) &
   theme(legend.position = "bottom", plot.margin = margin(4.5, 1.5, 0, 1.5, "mm")))
@@ -1107,12 +1143,12 @@ quality_hsps <- manifest$counts$strict_testable_reference_hsps
 stopifnot(sum(load_table("quality_acceptance")$hsp_rows) >= quality_hsps)
 quality_guides <- data.frame(measure = c("Identity", "Query span"), threshold = c(95, 90))
 quality_plot <- ggplot(quality, aes(value, cumulative, colour = group)) +
-  geom_step(linewidth = lw(0.75)) + geom_point(data = quality %>% group_by(group, measure) %>% filter(n() == 1) %>% ungroup(), size = 1.3) +
+  geom_step(linewidth = lw(1.0)) + geom_point(data = quality %>% group_by(group, measure) %>% filter(n() == 1) %>% ungroup(), size = 1.3) +
   geom_vline(data = quality_guides, aes(xintercept = threshold), inherit.aes = FALSE, linetype = "dashed", colour = grey_dark, linewidth = lw(0.5)) +
   facet_wrap(~measure, nrow = 1, scales = "free_x") + scale_colour_manual(values = colours, name = NULL) +
-  scale_x_continuous("Identity or query span (%)", limits = function(limits) c(if (min(limits) >= 80) 80 else 0, 100),
+  scale_x_continuous("Identity or query span [%]", limits = function(limits) c(if (min(limits) >= 80) 80 else 0, 100),
     breaks = function(limits) if (min(limits) >= 75) seq(80, 100, 5) else seq(0, 100, 25)) +
-  scale_y_continuous("HSPs (cumulative %)", limits = c(0, 1), labels = function(x) round(100 * x)) +
+  scale_y_continuous("HSPs [cumulative %]", limits = c(0, 1), labels = function(x) round(100 * x)) +
   theme(legend.position = "right", strip.text = element_text(hjust = 0.5))
 joint <- load_table("quality_joint") %>% group_order() %>%
   group_by(group, identity_bin, span_bin) %>% summarise(hsp_rows = sum(hsp_rows), .groups = "drop")
@@ -1125,8 +1161,8 @@ joint_plot <- ggplot(joint, aes(identity_bin + 0.5, span_bin + 0.5, fill = group
   scale_alpha_continuous(transform = "log10", range = c(0.4, 1), name = "HSPs per bin",
     breaks = c(1, 100, 10000, 100000), labels = label_power_expr,
     guide = guide_legend(override.aes = list(fill = ink), nrow = 1)) +
-  scale_x_continuous("Identity bin (%)", breaks = seq(joint_identity_start, 100, 10) + 0.5, labels = seq(joint_identity_start, 100, 10)) +
-  scale_y_continuous("Span bin (%)", breaks = seq(0, 100, 25) + 0.5, labels = seq(0, 100, 25)) +
+  scale_x_continuous("Identity bin [%]", breaks = seq(joint_identity_start, 100, 10) + 0.5, labels = seq(joint_identity_start, 100, 10)) +
+  scale_y_continuous("Span bin [%]", breaks = seq(0, 100, 25) + 0.5, labels = seq(0, 100, 25)) +
   coord_cartesian(xlim = c(joint_identity_start, 101), ylim = c(0, 101), expand = FALSE) +
   theme(legend.position = "bottom", strip.text = element_text(hjust = 0.5), panel.spacing.x = unit(4.5, "mm"))
 figureS1_legend_notes <- c(
@@ -1135,7 +1171,7 @@ figureS1_legend_notes <- c(
   paste0("B, Cumulative distributions of identity and query span over all ", comma(quality_hsps), " returned HSPs of strict-testable reference ",
          "queries, rejected HSPs included. Dashed lines: 95% identity and 90% query span."),
   "C, The same HSPs in 1%-wide bins labelled by their lower bound (100 denotes exactly 100%). Colour intensity: HSPs per bin on a logarithmic scale.")
-figureS1_heights <- c(74, 46, 64)
+figureS1_heights <- c(98, 60, 78)
 figure_s1 <- assemble(properties_panel, quality_plot, joint_plot, heights = figureS1_heights)
 save_figure("figureS1", figure_s1, sum(figureS1_heights) + 4, c("Query properties", "Marginal quality", "Joint quality"),
   c("query_properties.tsv", "benchmark_metrics.tsv", "quality_marginal.tsv", "quality_joint.tsv", "quality_acceptance.tsv"),
@@ -1236,8 +1272,8 @@ fixed_precision <- load_table("precision_fixed_cohort") %>% filter(population ==
 precision_row <- function(measure_name, y_title, transform = "identity") {
   ggplot(filter(precision_selected, measure == measure_name),
          aes(draws_per_parent, display_estimate, colour = group, shape = rule_label, group = rule_label)) +
-    geom_linerange(aes(ymin = display_lower, ymax = display_upper), linewidth = lw(0.75), position = position_dodge(width = 1.4)) +
-    geom_point(aes(fill = I(marker_fill)), position = position_dodge(width = 1.4), size = 1.5) +
+    geom_linerange(aes(ymin = display_lower, ymax = display_upper), linewidth = lw(1.0), position = position_dodge(width = 1.4)) +
+    geom_point(aes(fill = I(marker_fill)), position = position_dodge(width = 1.4), size = 2.3, stroke = lw(0.6)) +
     geom_line(data = filter(fixed_precision, measure == measure_name), aes(draws_per_parent, display_estimate, colour = group,
       linetype = rule_label, group = rule_label), inherit.aes = FALSE, linewidth = lw(0.5)) +
     facet_wrap(~group, nrow = 1, scales = "free_y") +
@@ -1253,8 +1289,8 @@ precision_row <- function(measure_name, y_title, transform = "identity") {
     guides(shape = guide_legend(override.aes = list(colour = ink, fill = ink)), linetype = guide_legend()) +
     theme(strip.text = element_text(hjust = 0.5))
 }
-precision_detection <- precision_row("detection", "Control detection (%)") + theme(axis.title.x = element_blank())
-precision_breadth <- precision_row("breadth", "Control breadth\n(accessions)", pseudo_log) + theme(strip.text = element_blank())
+precision_detection <- precision_row("detection", "Control detection [%]") + theme(axis.title.x = element_blank())
+precision_breadth <- precision_row("breadth", "Control breadth\n[accessions]", pseudo_log) + theme(strip.text = element_blank())
 precision_plot <- wrap_elements(full = (precision_detection / precision_breadth) + plot_layout(guides = "collect") &
   theme(legend.position = "bottom", plot.margin = margin(4.5, 1.5, 0.5, 1.5, "mm")))
 precision_final <- precision %>% filter(draws_per_parent == final_prefix, condition == "all_conditions") %>%
@@ -1298,7 +1334,7 @@ figureS4_legend_notes <- c(testable_control_note,
          "Breadth uses a pseudo-logarithmic axis. Y scales differ between panels."),
   paste0("B, Final precision targets. ", precision_count_label(filter(precision_counts, condition == "all_conditions")),
          " Met: half-width \u2264 target. Tile text: status and half-width / target. Grey value: the same ratio on a logarithmic scale. Values: Table S6."))
-figureS4_heights <- c(92, 82)
+figureS4_heights <- c(108, 126)
 figure_s3 <- assemble(precision_plot, precision_status, heights = figureS4_heights)
 save_figure("figureS4", figure_s3, sum(figureS4_heights) + 4, c("Prefix precision", "Precision targets"),
   c("control_draw_qc.tsv", "control_parent_qc.tsv", "control_qc_summary.tsv", "precision.tsv", "precision_fixed_cohort.tsv"),
@@ -1314,10 +1350,10 @@ all_position_totals <- position %>% group_by(group) %>% summarise(events = n(), 
 all_position_labels <- setNames(paste0(all_position_totals$group, "\n", comma(all_position_totals$events),
   ifelse(all_position_totals$events == 1, " event\n", " events\n"), comma(all_position_totals$accessions),
   ifelse(all_position_totals$accessions == 1, " accession", " accessions")), as.character(all_position_totals$group))
-position_distance_breaks <- c(0, 10^seq(2, ceiling(log10(max(100, position$distance))), 2))
+position_distance_breaks <- c(0, 10^seq(3, ceiling(log10(max(1000, position$distance))), 3))
 position_scatter <- ggplot(position, aes(distance, record_length)) +
   geom_hex(data = dense_position, aes(fill = group, alpha = after_stat(count)), bins = 22) +
-  geom_point(data = sparse_position, aes(colour = group), size = 1.3, alpha = 0.8) +
+  geom_point(data = sparse_position, aes(colour = group), size = 2.6, alpha = 0.85) +
   geom_vline(xintercept = main_window, linetype = "dashed", linewidth = lw(0.5), colour = grey_dark) +
   geom_hline(yintercept = main_minimum, linetype = "dashed", linewidth = lw(0.5), colour = grey_dark) +
   facet_wrap(~group, nrow = 1, labeller = labeller(group = all_position_labels)) +
@@ -1325,9 +1361,10 @@ position_scatter <- ggplot(position, aes(distance, record_length)) +
   scale_alpha_continuous(transform = "log10", range = c(0.15, 1), breaks = c(1, 10, 100, 1000), labels = label_power_expr,
     name = "Events per bin", guide = guide_legend(override.aes = list(fill = ink))) +
   scale_colour_manual(values = colours, guide = "none") +
-  scale_x_continuous("Distance to nearest record end (nt)", transform = pseudo_log, breaks = position_distance_breaks, labels = label_power_expr) +
-  scale_y_log10("Record length (nt)", breaks = 10^(2:7), labels = label_power_expr) +
-  theme(strip.text = element_text(hjust = 0.5), legend.position = "right")
+  scale_x_continuous("Distance to nearest record end [nt]", transform = pseudo_log, breaks = position_distance_breaks, labels = label_power_expr) +
+  scale_y_log10("Record length [nt]", breaks = 10^(2:7), labels = label_power_expr) +
+  theme(strip.text = element_text(hjust = 0.5, lineheight = 0.95), legend.position = "bottom", legend.justification = "left",
+        legend.location = "panel", panel.spacing.x = unit(4, "mm"))
 density <- load_table("density") %>% group_order()
 density_summary <- density %>% group_by(group) %>% summarise(accessions = n(), mean = mean(strict_orientation_deduplicated_events),
   median = median(strict_orientation_deduplicated_events), .groups = "drop")
@@ -1337,13 +1374,14 @@ single_event_share <- density %>% group_by(group) %>%
 # single-event share can fall below 50%; the y-axis floor follows the data.
 ecdf_floor <- floor(10 * min(single_event_share$share)) / 10
 density_plot <- ggplot(density, aes(strict_orientation_deduplicated_events, colour = group)) +
-  stat_ecdf(geom = "step", pad = FALSE, linewidth = lw(0.75)) +
+  stat_ecdf(geom = "step", pad = FALSE, linewidth = lw(1.0)) +
   scale_x_log10("Match events per accession", labels = comma) +
-  scale_y_continuous("Accessions\n(cumulative %)", breaks = seq(ecdf_floor, 1, 0.1), labels = function(x) round(100 * x)) +
+  scale_y_continuous("Accessions\n[cumulative %]", breaks = seq(ecdf_floor, 1, 0.1), labels = function(x) round(100 * x)) +
   coord_cartesian(ylim = c(ecdf_floor, 1)) +
   scale_colour_manual(values = colours, labels = setNames(paste0(as.character(density_summary$group), " (n = ",
     comma(density_summary$accessions), ")"), as.character(density_summary$group)), name = NULL) +
-  theme(legend.position = "right")
+  theme(legend.position = "inside", legend.position.inside = c(0.98, 0.06), legend.justification = c(1, 0),
+        legend.background = element_rect(fill = "white", colour = NA))
 # C: every window x minimum-length cell for every unit variant (no cell selection); the 25-nt window is diagnostic.
 grid_export <- export_csv(load_table("position_sensitivity") %>%
   arrange(match(variant, names(variant_labels)), match(group, c(groups, "Global union")), minimum_length, window) %>%
@@ -1355,18 +1393,19 @@ grid <- grid_export %>% filter(group != "Global union") %>%
     x = ifelse(is.na(ratio), 0, ratio), state = ifelse(is.na(ratio), "No eligible events", "Ratio"))
 cell_levels <- grid %>% distinct(minimum_length_nt, window_nt, cell) %>% arrange(desc(minimum_length_nt), desc(window_nt)) %>% pull(cell)
 grid <- grid %>% mutate(cell = factor(cell, levels = cell_levels))
-ratio_breaks <- c(0, 10, 100, 1000)
+ratio_breaks <- c(0, 10, 1000)
 sensitivity_plot <- ggplot(grid, aes(x, cell, colour = group, shape = variant)) +
   geom_vline(xintercept = 1, linetype = "dashed", colour = grey_dark, linewidth = lw(0.5)) +
-  geom_point(data = filter(grid, state == "Ratio"), size = 1.2, position = position_dodge(width = 0.7)) +
-  geom_point(data = filter(grid, state != "Ratio"), shape = 4, colour = grey_mid, size = 1.2, position = position_dodge(width = 0.7)) +
+  geom_point(data = filter(grid, state == "Ratio"), size = 2, stroke = lw(0.7), position = position_dodge(width = 0.75)) +
+  geom_point(data = filter(grid, state != "Ratio"), shape = 4, colour = grey_mid, size = 2, position = position_dodge(width = 0.75)) +
   facet_wrap(~group, nrow = 1) +
   scale_colour_manual(values = colours, guide = "none") +
-  scale_shape_manual(values = variant_shapes, name = NULL, guide = guide_legend(override.aes = list(colour = ink))) +
+  scale_shape_manual(values = variant_shapes, name = NULL, guide = guide_legend(nrow = 2, byrow = TRUE, override.aes = list(colour = ink, size = 2.4))) +
   scale_x_continuous("Observed / expected terminal events", transform = pseudo_log, breaks = ratio_breaks,
                      labels = label_power_expr, limits = c(0, max(1500, max(grid$x, na.rm = TRUE) * 1.2))) +
   labs(y = "Minimum record length / window") +
-  theme(axis.text.y = element_text(size = dense_pt * AXIS_TEXT_SCALE), legend.position = "bottom", strip.text = element_text(hjust = 0.5))
+  theme(axis.text.y = element_text(size = dense_pt * AXIS_TEXT_SCALE), legend.position = "bottom", strip.text = element_text(hjust = 0.5),
+        panel.spacing.x = unit(4, "mm"), legend.location = "panel", legend.justification = "left")
 figureS3_legend_notes <- c(
   paste0("A, Distance to the nearest record end against record length for strict matches of testable queries in eligible linear-genomic ",
          "records of all lengths. Both axes are logarithmic (distance pseudo-logarithmic). Hexagons: events per bin. Points: groups with few ",
@@ -1375,7 +1414,7 @@ figureS3_legend_notes <- c(
          "The y-axis starts at ", round(100 * ecdf_floor), "%. Nested queries (for example K40 and K46 contexts) add events at one site."),
   paste0("C, Observed / expected terminal events for every minimum-length and window cell and every unit variant, on a pseudo-logarithmic axis. ",
          "Dashed line: ratio 1. Grey crosses: no eligible events. The 25-nt window is diagnostic. A record without a BioProject is its own unit."))
-figureS3_heights <- c(54, 40, 92)
+figureS3_heights <- c(84, 48, 104)
 figure_s4 <- assemble(position_scatter, density_plot, sensitivity_plot, heights = figureS3_heights)
 save_figure("figureS3", figure_s4, sum(figureS3_heights) + 4, c("Distance versus length", "Conditional HSP density", "Positional sensitivity by unit"),
   c("position_events.tsv", "density.tsv", "position_sensitivity.tsv"),

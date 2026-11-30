@@ -13,7 +13,7 @@ output <- arguments[3]
 manifest <- fromJSON(file.path(input, "manifest.json"))
 # Record cases (figureS2, manuscript Figure S2) from one figure-source directory (contract publication_figure_sources_v1): the
 # cases selected by the record_cases stage with their sequence-level verification. House style of paper3_figure_style.R: Arial
-# 7 pt, Courier New for sequences, panel tags A-C, no title or footer (the caption text is recorded as legend_notes), the match
+# 9.5 pt, Courier New for sequences, panel tags A-C, no title or footer (the caption text is recorded as legend_notes), the match
 # on a light tint of the platform colour of the query and barcode or index segments on a darker tint, UK spelling.
 stopifnot(manifest$contract == "publication_figure_sources_v1")
 for (name in names(manifest$files)) {
@@ -37,7 +37,7 @@ if (!dir.exists(output)) dir.create(output, recursive = TRUE)
 outer_margin <- 2
 canvas_width_mm <- FIG$width
 width_mm <- canvas_width_mm - 2 * outer_margin
-case_pitch <- 61
+case_pitch <- 78
 case_start <- 1
 height_mm <- max(20, case_start + case_pitch * max(1, nrow(cases)))
 canvas_height_mm <- height_mm + 2 * outer_margin
@@ -68,12 +68,15 @@ draw_case <- function(row, index, top) {
   stopifnot(length(roles) == nchar(row$qseq), row$qseq == row$sseq)
   emphasis <- roles %in% c("barcode", "index")
   strand <- if (row$display_orientation == "-") "minus" else "plus"
-  write_text(paste0("Query: ", display_query(row$query_id), " (", row$query_id, "), ", nchar(row$qseq), "-nt strict exact match on the ",
+  write_text(paste0("Query: ", display_query(row$query_id), ", ", nchar(row$qseq), "-nt strict exact match on the ",
                     strand, " strand"), 5, top + 6.2)
-  title_lines <- strwrap(row$title, width = 110)
+  title_lines <- strwrap(row$title, width = 94)
+  stopifnot(length(title_lines) <= 2)
+  # The blocks below the title move up when the title takes one line.
+  top_body <- top - 4.2 * (2 - length(title_lines))
   for (line_index in seq_along(title_lines)) {
     line <- title_lines[line_index]
-    line_top <- top + 9.8 + 3.2 * (line_index - 1)
+    line_top <- top + 11.5 + 4.2 * (line_index - 1)
     if (line_index == 1 && isTRUE(row$organism_italic) && startsWith(line, row$organism)) {
       gp <- gpar(fontsize = FIG$base, fontface = "italic", fontfamily = FONT_SANS)
       grid.text(row$organism, x = unit(5, "mm"), y = unit(height_mm - line_top, "mm"), just = c("left", "centre"), gp = gp)
@@ -84,19 +87,19 @@ draw_case <- function(row, index, top) {
   }
   metadata <- paste0(row$molecule, ", ", row$topology, ", ", row$record_type, ". Origin: ", row$origin, ". Linear-genomic set: ",
                      row$linear_eligibility, ". Taxid ", row$taxids, ".")
-  write_text(metadata, 5, top + 16.6, FIG$dense)
+  write_text(metadata, 5, top_body + 22, FIG$dense)
   coordinate_label <- paste0("Record positions ", format(row$lower, big.mark = ",", scientific = FALSE), "\u2013",
     format(row$upper, big.mark = ",", scientific = FALSE), " of ", format(row$record_length, big.mark = ",", scientific = FALSE), " nt, ",
     if (row$topology == "circular") "circular record (position 1 is the stored origin)" else
       paste(format(row$distance_to_end, big.mark = ",", scientific = FALSE), "nt from the nearest record end"))
-  write_text(coordinate_label, 5, top + 20.2, FIG$dense)
-  track_top <- top + 25
+  write_text(coordinate_label, 5, top_body + 27, FIG$dense)
+  track_top <- top_body + 33
   grid.lines(x = unit(c(22, width_mm - 2), "mm"), y = unit(rep(height_mm - track_top, 2), "mm"), gp = gpar(col = grey_mid, lwd = lw(1) * .pt))
   match_x <- 22 + (width_mm - 24) * ((row$lower + row$upper) / 2 - 1) / max(1, row$record_length - 1)
   grid.lines(x = unit(rep(match_x, 2), "mm"), y = unit(height_mm - track_top - c(-1.8, 1.8), "mm"),
              gp = gpar(col = platform_colour(row$group), lwd = lw(2.5) * .pt))
-  write_text("1", 22, track_top + 3, FIG$dense, just = "centre")
-  write_text(format(row$record_length, big.mark = ",", scientific = FALSE), width_mm - 2, track_top + 3, FIG$dense, just = "right")
+  write_text("1", 22, track_top + 4, FIG$dense, just = "centre")
+  write_text(format(row$record_length, big.mark = ",", scientific = FALSE), width_mm - 2, track_top + 4, FIG$dense, just = "right")
   left <- if (is.na(row$display_left_flank)) "" else row$display_left_flank
   right <- if (is.na(row$display_right_flank)) "" else row$display_right_flank
   # Two alignment lines of 60 bases: longer queries show correspondingly shorter flanks.
@@ -114,7 +117,7 @@ draw_case <- function(row, index, top) {
   for (offset in seq(1, length(subject), by = 60)) {
     indices <- offset:min(length(subject), offset + 59)
     line_index <- (offset - 1) / 60
-    subject_top <- top + 32 + 10 * line_index
+    subject_top <- top_body + 43 + 11.5 * line_index
     write_text(record_label, 0, subject_top, FIG$dense)
     write_text("Query", 0, subject_top + 4, FIG$dense)
     for (position in seq_along(indices)) {
@@ -126,7 +129,7 @@ draw_case <- function(row, index, top) {
       }
       write_text(subject[base], xpos, subject_top, FIG$dense, bold = in_match[base], colour = if (in_match[base]) ink else grey_text,
                  family = FONT_MONO, just = "centre")
-      write_text(query[base], xpos, subject_top + 4, FIG$dense, bold = in_match[base], colour = if (in_match[base]) ink else grey_light,
+      write_text(query[base], xpos, subject_top + 4, FIG$dense, bold = in_match[base], colour = if (in_match[base]) ink else grey_text,
                  family = FONT_MONO, just = "centre")
     }
   }
@@ -143,7 +146,7 @@ draw_case <- function(row, index, top) {
   }
   wrapped <- c(wrapped, line)
   stopifnot(length(wrapped) <= 2)
-  for (j in seq_along(wrapped)) write_text(wrapped[j], 0, top + 53.8 + 3.2 * (j - 1), FIG$dense)
+  for (j in seq_along(wrapped)) write_text(wrapped[j], 0, top_body + 68 + 4 * (j - 1), FIG$dense)
 }
 
 draw_figure <- function() {
