@@ -58,10 +58,12 @@ Illumina, Inc. All rights reserved."
 
 ## Publication revision of 30 November 2026 (release 1.0.3)
 
-Release 1.0.3 changes only the publication renderer, for manuscript v49 / supplement v44. Panels have no outlines and are
+Release 1.0.3 changes only the publication renderer, for manuscript v50 / supplement v45. Panels have no outlines and are
 separated by thin grey rules across the figure width. Figure 2B fits the figure width, with its headings aligned to the
-row labels, and the table under Figure 3B has internal rules only. A production rerun with `--rerun-changed` gives the
-figures stage a new attempt and leaves all other stages unchanged.
+row labels, and the table under Figure 3B has internal rules only. In Figure 3A the platform rules span the platform
+labels, every platform block has the same space above its first and below its last row, and a heavier rule sets the
+count table apart from the x grid. The table header "Parents [n]" spans the three count columns. A production rerun
+with `--rerun-changed` gives the figures stage a new attempt and leaves all other stages unchanged.
 
 ## Publication revision of 30 November 2026 (release 1.0.2)
 

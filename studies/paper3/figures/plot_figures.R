@@ -444,15 +444,32 @@ untestable_rows <- filter(row_info, strict_n == 0 & tolerant_n == 0)
 untestable_rules <- detection_points %>% filter(testable_parents == 0, !(y %in% untestable_rows$y))
 label_lookup <- setNames(row_info$row_name, row_info$y)
 top_y <- max(row_info$y)
-# Count columns right of the plot area (x in data units; right edges of right-aligned columns).
-count_columns <- c(strict = 119, tolerant = 145, planned = 170)
-count_rules <- c(104, 122.5, 148.5)
+# Count table right of the plot area (x in data units, drawn outside the plot area thanks to clip = "off"). A heavier rule at
+# table_rule separates the table from the x grid lines. count_columns are the right edges of the right-aligned numbers, count_rules
+# the light rules between the columns. The spanning header "Parents [n]" sits above the column headers with a rule below it.
+table_rule <- 110
+count_columns <- c(strict = 126, tolerant = 151.5, planned = 176.5)
+count_rules <- c(129, 154.5)
+table_end <- 178
+spanner_y <- top_y + 2.3
+spanner_rule_y <- top_y + 1.8
+header_y <- top_y + 1.25
+header_rule_y <- top_y + 0.72
+first_facet <- factor(platform_levels[1], levels = platform_levels)
+column_rules <- expand_grid(facet = factor(platform_levels, levels = platform_levels), x = count_rules) %>%
+  mutate(yend = ifelse(facet == first_facet, spanner_rule_y, Inf))
 legend_keys <- c("Strict, reference (95% CI)", "Tolerant, reference (95% CI)", "Strict, control draws", "Tolerant, control draws",
                  "Control interval")
 # Separator lines between the platform blocks: at the top edge of every block but the first (y = Inf does not train the scale),
-# across the strip, row-label, plot and n columns (x in data units, drawn outside the plot area thanks to clip = "off").
+# from the left edge of the strip labels to the end of the table. The blocks touch (panel.spacing.y = 0) and the y scale has no
+# expansion. block_limits fixes every block to its rows plus block_pad above the first and below the last row, so both gaps are
+# equal whatever the markers and bands of the outer rows. The first block reaches up to the table header.
+block_pad <- 0.85
 platform_separators <- distinct(row_info, facet) %>% filter(as.integer(facet) != min(as.integer(facet))) %>%
-  mutate(x = -54.5, xend = count_columns[["planned"]] + 1, y = Inf)
+  mutate(x = -96, xend = table_end, y = Inf)
+block_limits <- row_info %>% group_by(facet) %>% summarise(low = min(y) - block_pad, high = max(y) + block_pad, .groups = "drop") %>%
+  mutate(high = ifelse(facet == first_facet, spanner_y + 0.6, high)) %>%
+  pivot_longer(c(low, high), values_to = "y")
 # Light rules between neighbouring rows of one platform block.
 row_rules <- row_info %>% group_by(facet) %>% filter(y > min(y)) %>% ungroup() %>% transmute(facet, y = y - 0.5)
 legend_dummy <- data.frame(facet = factor(platform_levels[1], levels = platform_levels), x = 0, y = top_y,
@@ -460,7 +477,7 @@ legend_dummy <- data.frame(facet = factor(platform_levels[1], levels = platform_
 detection_plot <- ggplot(filter(detection_points, testable_parents > 0)) +
   geom_segment(data = platform_separators, aes(x = x, xend = xend, y = y, yend = y), colour = grey_mid, linewidth = lw(0.5),
                inherit.aes = FALSE) +
-  geom_segment(data = row_rules, aes(x = -1, xend = count_columns[["planned"]] + 1, y = y, yend = y), colour = "#E3E3E3",
+  geom_segment(data = row_rules, aes(x = -1, xend = table_end, y = y, yend = y), colour = "#E3E3E3",
                linewidth = lw(0.35), inherit.aes = FALSE) +
   geom_rect(aes(xmin = control_lower_pct, xmax = control_upper_pct, ymin = ypos - 0.13, ymax = ypos + 0.13),
             fill = grey_band, colour = NA) +
@@ -476,23 +493,26 @@ detection_plot <- ggplot(filter(detection_points, testable_parents > 0)) +
   geom_text(data = row_info, aes(x = count_columns[["strict"]], y = y, label = strict_label), hjust = 1, size = fs(dense_pt)) +
   geom_text(data = row_info, aes(x = count_columns[["tolerant"]], y = y, label = tolerant_label), hjust = 1, size = fs(dense_pt)) +
   geom_text(data = row_info, aes(x = count_columns[["planned"]], y = y, label = planned_label), hjust = 1, size = fs(dense_pt)) +
-  geom_vline(xintercept = count_rules, colour = grey_light, linewidth = lw(0.4)) +
-  geom_text(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 1.25, x = unname(count_columns),
-                              label = c("Strict", "Tolerant", "Planned")),
+  geom_vline(xintercept = table_rule, colour = grey_dark, linewidth = lw(0.9)) +
+  geom_segment(data = column_rules, aes(x = x, xend = x, y = -Inf, yend = yend), colour = grey_light, linewidth = lw(0.4),
+               inherit.aes = FALSE) +
+  geom_segment(data = data.frame(facet = first_facet, y = c(spanner_rule_y, header_rule_y), x = table_rule + c(1.5, 0)),
+               aes(x = x, xend = table_end, y = y, yend = y), colour = grey_mid, linewidth = lw(0.5), inherit.aes = FALSE) +
+  geom_text(data = data.frame(facet = first_facet, y = header_y, x = unname(count_columns), label = c("Strict", "Tolerant", "Planned")),
             aes(x = x, y = y, label = label), hjust = 1, vjust = 0.5, size = fs(dense_pt), fontface = "bold") +
-  geom_text(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 2.25),
-            aes(x = count_rules[1], y = y, label = "Parents [n]"), hjust = 0, vjust = 0.5, size = fs(dense_pt), fontface = "bold") +
-  geom_blank(data = data.frame(facet = factor(platform_levels[1], levels = platform_levels), y = top_y + 2.6), aes(x = 0, y = y)) +
+  geom_text(data = data.frame(facet = first_facet, y = spanner_y, x = (table_rule + table_end) / 2),
+            aes(x = x, y = y, label = "Parents [n]"), hjust = 0.5, vjust = 0.5, size = fs(dense_pt), fontface = "bold") +
+  geom_blank(data = block_limits, aes(x = 0, y = y), inherit.aes = FALSE) +
   facet_grid(facet ~ ., scales = "free_y", space = "free_y", switch = "y") +
   scale_shape_manual(values = c(21, 24, 1, 2, 15), limits = legend_keys, name = NULL,
     guide = guide_legend(nrow = 3, byrow = TRUE, override.aes = list(alpha = 1, size = c(2.7, 2.7, 2.4, 2.4, 4),
       colour = c(ink, ink, ink, ink, grey_band), fill = c(ink, ink, "white", "white", grey_band)))) +
   scale_x_continuous("Parents with a qualifying match [%]", breaks = seq(0, 100, 25), expand = expansion(add = c(1, 1))) +
-  scale_y_continuous(NULL, breaks = function(limits) row_info$y[row_info$y >= limits[1] & row_info$y <= limits[2]],
-                     labels = function(breaks) unname(label_lookup[as.character(breaks)]), expand = expansion(add = 0.55)) +
+  scale_y_continuous(NULL, breaks = function(limits) row_info$y[row_info$y > limits[1] & row_info$y < limits[2]],
+                     labels = function(breaks) unname(label_lookup[as.character(breaks)]), expand = expansion(0)) +
   coord_cartesian(xlim = c(0, 100), clip = "off") +
   theme(strip.text.y.left = element_text(angle = 0, hjust = 1, vjust = 0.5, face = "bold"), strip.placement = "outside",
-        panel.spacing.y = unit(1.2, "mm"), axis.ticks.y = element_blank(), axis.line.y = element_blank(),
+        panel.spacing.y = unit(0, "mm"), axis.ticks.y = element_blank(), axis.line.y = element_blank(),
         legend.position = "top", legend.justification = "left", legend.key.width = unit(2.5, "mm"),
         panel.grid.major.x = element_line(colour = "#DEDEDE", linewidth = lw(0.4)),
         panel.grid.major.y = element_blank(),
