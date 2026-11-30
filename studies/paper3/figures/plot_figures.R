@@ -164,7 +164,7 @@ steps <- data.frame(
              "Exact accession.version and record length, explicit eligibility\nExcluded or unresolved records: outside the linear-genomic set"))
 workflow_y <- 9 + 11.5 * (seq_len(4) - 1)
 workflow_box <- c(left = 3, right = 55, half = 4.6)
-workflow_height <- max(workflow_y) + workflow_box[["half"]] + 2
+workflow_height <- max(workflow_y) + workflow_box[["half"]] + 1
 workflow_panel <- canvas_plot(workflow_height, c(list(
   mm_rect(workflow_box[["left"]], workflow_box[["right"]], workflow_y - workflow_box[["half"]], workflow_y + workflow_box[["half"]], colour = grey_dark),
   mm_text(workflow_box[["left"]] + 7.5, workflow_y, steps$title, base_pt, "bold"),
@@ -203,7 +203,7 @@ rule_x0 <- 49
 rule_scale <- 2.9
 rule_label_indent <- 3
 rule_query_y <- 21
-rule_rows_y <- rule_query_y + 12 + 6.7 * (seq_len(nrow(matching_rules)) - 1)
+rule_rows_y <- rule_query_y + 11 + 6.7 * (seq_len(nrow(matching_rules)) - 1)
 alignment_parts <- bind_rows(lapply(seq_len(nrow(matching_rules)), function(row) {
   mutate(parse_alignment(matching_rules$query[row], matching_rules$aligned_subject[row]), row = row)
 })) %>% mutate(
@@ -214,7 +214,7 @@ bars <- filter(alignment_parts, kind %in% c("aligned", "unaligned"))
 bars <- bars[order(bars$kind != "unaligned"), ]
 mismatches <- filter(alignment_parts, kind == "mismatch")
 gaps <- filter(alignment_parts, kind == "gap")
-symbol_columns <- c(strict = 137, tolerant = 165)
+symbol_columns <- c(strict = 128, tolerant = 157)
 draw_outcome <- function(x, y, accepted) {
   if (accepted) {
     mm_segment(c(x - 1.5, x - 0.4), c(y + 0.1, y + 1.3), c(x - 0.4, x + 1.7), c(y + 1.3, y - 1.5), colour = ink, linewidth = lw(1), lineend = "round")
@@ -222,17 +222,16 @@ draw_outcome <- function(x, y, accepted) {
     mm_segment(c(x - 1.2, x - 1.2), c(y - 1.2, y + 1.2), c(x + 1.2, x + 1.2), c(y + 1.2, y - 1.2), colour = grey_mid, linewidth = lw(1), lineend = "round")
   }
 }
-legend_y <- max(rule_rows_y) + 9
-rules_height <- legend_y + 9
+legend_y <- max(rule_rows_y) + 8
+rules_height <- legend_y + 8
 rules_panel <- canvas_plot(rules_height, c(
-  list(mm_text(0, 9, "Example", base_pt, "bold"), mm_text(rule_x0, 9, "Alignment to the query", base_pt, "bold"),
+  list(mm_text(rule_label_indent, 9, "Example", base_pt, "bold"), mm_text(rule_x0, 9, "Alignment to the query", base_pt, "bold"),
     mm_text(symbol_columns[["strict"]], 6.2, "Strict", base_pt, "bold", hjust = 0.5),
     mm_text(symbol_columns[["strict"]], 14, "100% identity\nfull length", dense_pt, hjust = 0.5),
     mm_text(symbol_columns[["tolerant"]], 6.2, "Tolerant", base_pt, "bold", hjust = 0.5),
     mm_text(symbol_columns[["tolerant"]], 14, "\u226595% identity\n\u226590% span, ungapped", dense_pt, hjust = 0.5),
     mm_text(rule_label_indent, rule_query_y, paste0("Query (", query_length, " nt)"), base_pt, "bold"),
     mm_rect(rule_x0, rule_x0 + query_length * rule_scale, rule_query_y - 1.7, rule_query_y + 1.7, fill = ink),
-    mm_segment(0, rule_query_y + 6.5, symbol_columns[["tolerant"]] + 15, rule_query_y + 6.5, colour = grey_light, linewidth = lw(0.4)),
     mm_text(rule_label_indent, rule_rows_y, matching_rules$example, base_pt),
     mm_rect(bars$xmin, bars$xmax, bars$ycentre - bars$half, bars$ycentre + bars$half,
       fill = ifelse(bars$kind == "aligned", grey_fill, "white"), colour = grey_dark,
@@ -340,7 +339,7 @@ tree_edge_layers <- lapply(seq_len(nrow(tree_edges)), function(index) {
 bracket <- function(top, bottom, number) list(
   mm_segment(c(4.5, 4.5, 4.5), c(top, top, bottom), c(6.5, 4.5, 6.5), c(top, bottom, bottom), colour = grey_dark),
   step_marker(2, (top + bottom) / 2, number))
-tree_height <- 109
+tree_height <- 108
 tree_panel <- canvas_plot(tree_height, c(
   list(mm_text(state_x - state_w / 2, 7, paste0("S strict | T tolerant (% of ", comma(counts$canonical_parents), " parents)"), dense_pt, colour = grey_text),
        mm_rect(tree_nodes$x - tree_nodes$w / 2, tree_nodes$x + tree_nodes$w / 2, tree_nodes$y - tree_nodes$h / 2,
@@ -357,7 +356,7 @@ figure1_legend_notes <- c(
 figure1_heights <- c(workflow_height, rules_height, tree_height)
 figure1 <- assemble(workflow_panel, rules_panel, tree_panel, heights = figure1_heights)
 figure1 <- figure1 + plot_annotation(theme = theme(plot.margin = margin(1.5, 2.5, 0.5, 2.5, "mm")))
-save_figure("figure1", figure1, sum(figure1_heights), c("Workflow steps", "Matching rules schematic", "Evidence-state flow with parent counts"),
+save_figure("figure1", figure1, stack_height(figure1_heights), c("Workflow steps", "Matching rules schematic", "Evidence-state flow with parent counts"),
             c("matching_examples.tsv", "manifest.json", "length_testability.tsv", "evidence_states.tsv"),
             "Conceptual method illustration with the canonical-parent count of every evidence state",
             c("fig2A_workflow_steps.csv", "fig2B_matching_rules.csv", "fig2C_evidence_states.csv", "fig2C_decision_tree_edges.csv"),
@@ -519,12 +518,15 @@ breadth_table_data <- bind_rows(
   data.frame(group = breadth_summary$group, row = table_rows[2], value = comma(breadth_summary$zero_pairs)),
   data.frame(group = breadth_summary$group, row = table_rows[3], value = formatC(breadth_summary$all_parent_mean, format = "f", digits = 2))) %>%
   mutate(group = factor(as.character(group), levels = groups), row = factor(row, levels = rev(table_rows)), row_strip = "")
+# Internal rules between rows and between columns, no outline.
 breadth_table <- ggplot(breadth_table_data, aes(group, row, label = value)) +
+  geom_hline(yintercept = seq_len(length(table_rows) - 1) + 0.5, colour = grey_light, linewidth = lw(0.4)) +
+  geom_vline(xintercept = seq_len(length(groups) - 1) + 0.5, colour = grey_light, linewidth = lw(0.4)) +
   geom_text(size = fs(dense_pt)) +
   scale_x_discrete(NULL, drop = FALSE) + scale_y_discrete(NULL) +
   facet_grid(rows = vars(row_strip), switch = "y") +
   theme(axis.line = element_blank(), axis.ticks = element_blank(), axis.text.x = element_blank(),
-        panel.grid = element_blank(), panel.border = element_rect(colour = grey_light, fill = NA, linewidth = lw(0.4)),
+        panel.grid = element_blank(), panel.border = element_blank(),
         strip.placement = "outside", strip.text.y.left = element_blank(), plot.margin = margin(1, 12, 3, 3, "mm"))
 breadth_breaks <- c(1, 10, 100, 1000)
 breadth_breaks <- breadth_breaks[breadth_breaks <= max(10, max(breadth_points$reference_accessions, 1) * 1.5)]
@@ -549,11 +551,11 @@ figure2_legend_notes <- c(
          "The table gives the detected parents (reference count above 0), the parents with zero reference and control breadth (both zero), ",
          "and the reference breadth averaged over every parent in the strict breadth cohort, including zeros. The highest ",
          "control mean is ", format(signif(highest_control, 2), nsmall = 0), " accessions."))
-figure2_heights <- c(150, 92)
+figure2_heights <- c(150, 89)
 breadth_combined <- wrap_elements(full = (free(breadth_plot, type = "label", side = "l") / free(breadth_table, type = "label", side = "l")) +
   plot_layout(heights = c(62, 18)))
 figure2 <- assemble(detection_plot, breadth_combined, heights = figure2_heights)
-save_figure("figure2", figure2, sum(figure2_heights), c("Detection by class and union with intervals", "Breadth per detected parent"),
+save_figure("figure2", figure2, stack_height(figure2_heights), c("Detection by class and union with intervals", "Breadth per detected parent"),
   c("detection.tsv", "paired_breadth.tsv"),
   "Descriptive construct-level matches in rule-specific testable cohorts. Untestable and chance-limited parents are excluded",
   c("table1_reference_classes.csv", "fig3A_detection_points.csv", "fig3B_breadth_per_detected_parent.csv"),
@@ -726,9 +728,9 @@ figure3_legend_notes <- c(
          "ratios for sparse groups are descriptive. n.e.: no eligible events. ",
          "One event per accession or BioProject is chosen by a deterministic hash of event identifiers and coordinates, without ranking by end distance. A stored record end is not necessarily a ",
          "chromosome end."))
-figure3_heights <- c(60, 80, 100)
+figure3_heights <- c(60, 78, 96)
 figure3 <- assemble(flow_plot, distance_plot, terminal_plot, heights = figure3_heights)
-save_figure("figure3", figure3, sum(figure3_heights) + 3, c("Accession eligibility", "End-distance distribution", "Terminal share with intervals"),
+save_figure("figure3", figure3, stack_height(figure3_heights) + 3, c("Accession eligibility", "End-distance distribution", "Terminal share with intervals"),
   c("eligibility_flow.tsv", "position_events.tsv", "position_sensitivity.tsv"),
   "Strict, a priori testable events of every condition. Ordered eligibility reasons. Descriptive geometry with unit-level sensitivities",
   c("fig4A_eligibility_flow.csv", "fig4B_end_distances.csv", "fig4C_terminal_ratios.csv"), legend_notes = figure3_legend_notes)
@@ -1057,7 +1059,7 @@ figure4_heights <- c(84, sum(case_heights) + 4)
 # The record diagrams are millimetre canvases over the full width, so they are not aligned with the plot area of panel A.
 case_group <- wrap_elements(full = wrap_plots(case_panels, ncol = 1, heights = case_heights))
 figure4 <- assemble(evalue_plot, case_group, heights = figure4_heights)
-save_figure("figure4", figure4, sum(figure4_heights),
+save_figure("figure4", figure4, stack_height(figure4_heights),
   c("A priori testability and exact-spike recovery against query length", paste("Record diagram:", unname(case_headings[case_data$category]))),
   c("length_testability.tsv", "short_query_detectability.tsv", "record_cases.tsv", "record_case_verification.tsv"),
   "Testability classes from the production calibration. Benchmark exact spikes at three database sizes. Record cases from the record_cases stage",
@@ -1171,9 +1173,9 @@ figureS1_legend_notes <- c(
   paste0("B, Cumulative distributions of identity and query span over all ", comma(quality_hsps), " returned HSPs of strict-testable reference ",
          "queries, rejected HSPs included. Dashed lines: 95% identity and 90% query span."),
   "C, The same HSPs in 1%-wide bins labelled by their lower bound (100 denotes exactly 100%). Colour intensity: HSPs per bin on a logarithmic scale.")
-figureS1_heights <- c(98, 60, 78)
+figureS1_heights <- c(96, 58, 78)
 figure_s1 <- assemble(properties_panel, quality_plot, joint_plot, heights = figureS1_heights)
-save_figure("figureS1", figure_s1, sum(figureS1_heights) + 4, c("Query properties", "Marginal quality", "Joint quality"),
+save_figure("figureS1", figure_s1, stack_height(figureS1_heights) + 4, c("Query properties", "Marginal quality", "Joint quality"),
   c("query_properties.tsv", "benchmark_metrics.tsv", "quality_marginal.tsv", "quality_joint.tsv", "quality_acceptance.tsv"),
   "Independent current-version fixture QA",
   "tableS9_pair_recall_by_length.csv", legend_notes = figureS1_legend_notes)
@@ -1336,7 +1338,7 @@ figureS4_legend_notes <- c(testable_control_note,
          " Met: half-width \u2264 target. Tile text: status and half-width / target. Grey value: the same ratio on a logarithmic scale. Values: Table S6."))
 figureS4_heights <- c(108, 126)
 figure_s3 <- assemble(precision_plot, precision_status, heights = figureS4_heights)
-save_figure("figureS4", figure_s3, sum(figureS4_heights) + 4, c("Prefix precision", "Precision targets"),
+save_figure("figureS4", figure_s3, stack_height(figureS4_heights) + 4, c("Prefix precision", "Precision targets"),
   c("control_draw_qc.tsv", "control_parent_qc.tsv", "control_qc_summary.tsv", "precision.tsv", "precision_fixed_cohort.tsv"),
   paste0("All final-stage ", precision_count_label(precision_counts), " Intervals describe conditional Monte Carlo error."),
   c("tableS6_control_quality.csv", "figS4B_precision_tiles.csv"), legend_notes = figureS4_legend_notes)
@@ -1414,9 +1416,9 @@ figureS3_legend_notes <- c(
          "The y-axis starts at ", round(100 * ecdf_floor), "%. Nested queries (for example K40 and K46 contexts) add events at one site."),
   paste0("C, Observed / expected terminal events for every minimum-length and window cell and every unit variant, on a pseudo-logarithmic axis. ",
          "Dashed line: ratio 1. Grey crosses: no eligible events. The 25-nt window is diagnostic. A record without a BioProject is its own unit."))
-figureS3_heights <- c(84, 48, 104)
+figureS3_heights <- c(82, 48, 102)
 figure_s4 <- assemble(position_scatter, density_plot, sensitivity_plot, heights = figureS3_heights)
-save_figure("figureS3", figure_s4, sum(figureS3_heights) + 4, c("Distance versus length", "Conditional HSP density", "Positional sensitivity by unit"),
+save_figure("figureS3", figure_s4, stack_height(figureS3_heights) + 4, c("Distance versus length", "Conditional HSP density", "Positional sensitivity by unit"),
   c("position_events.tsv", "density.tsv", "position_sensitivity.tsv"),
   "Strict, a priori testable events of every condition. Sparse events are drawn as exact points",
   "figS3C_positional_sensitivity.csv", legend_notes = figureS3_legend_notes)

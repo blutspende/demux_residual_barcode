@@ -5,7 +5,7 @@
 #             A4 figure page with 15-mm margins, so that text, symbols and sequences stay readable when printed.
 #   nature    183 mm wide, at most 170 mm tall, 7-pt text, 8-pt bold tags a, b, c
 #   plos_bmc  170 mm wide, at most 200 mm tall, 8-pt text, 10-pt bold tags A, B, C (also writes 600-dpi LZW TIFF files)
-# Text is Arial (sequences Courier New), black, units in square brackets, UK spelling. Every panel has a thin grey frame.
+# Text is Arial (sequences Courier New), black, units in square brackets, UK spelling. Thin grey rules separate the panels.
 # Hue is reserved for platforms. Evidence states, rules and thresholds use grey value, fill, outline style and shape.
 # The layout heights of the scripts are set for the default profile; a taller figure stops the build in the other profiles.
 suppressPackageStartupMessages({
@@ -92,12 +92,27 @@ update_geom_defaults("segment", list(linewidth = lw(0.5)))
 update_geom_defaults("linerange", list(linewidth = lw(0.75)))
 
 # Panel tags come from patchwork, one level only (A, B, C or a, b, c).
-assemble <- function(..., heights = NULL, widths = NULL, design = NULL) {
+# Panels are stacked in one column without outlines. A thin grey rule over the full figure width, PANEL_RULE_MM tall,
+# separates neighbouring panels; the rules carry no panel tag. stack_height() gives the height of such a stack.
+PANEL_RULE_MM <- 3
+panel_rule <- function() wrap_elements(full = grid::linesGrob(x = unit(c(0, 1), "npc"), y = unit(c(0.5, 0.5), "npc"),
+                                                              gp = grid::gpar(col = grey_light, lwd = lw(0.5) * .pt)))
+stack_height <- function(heights) sum(heights) + PANEL_RULE_MM * (length(heights) - 1)
+assemble <- function(..., heights) {
   plots <- list(...)
   if (length(plots) == 1 && is.list(plots[[1]]) && !inherits(plots[[1]], "ggplot")) plots <- plots[[1]]
-  plots <- lapply(plots, function(p) p + theme(
-    plot.background = element_rect(fill = "white", colour = "#A0A0A0", linewidth = lw(0.5))))
-  wrap_plots(plots, heights = heights, widths = widths, design = design) + plot_annotation(tag_levels = FIG$tags)
+  stopifnot(length(heights) == length(plots))
+  plots <- lapply(plots, function(p) p + theme(plot.background = element_rect(fill = "white", colour = NA)))
+  tag <- function(index) if (FIG$tags == "a") letters[index] else LETTERS[index]
+  stacked <- list(plots[[1]])
+  tags <- tag(1)
+  for (index in seq_along(plots)[-1]) {
+    stacked <- c(stacked, list(panel_rule(), plots[[index]]))
+    tags <- c(tags, "", tag(index))
+  }
+  sizes <- unit(as.vector(rbind(c(0, rep(PANEL_RULE_MM, length(plots) - 1)), heights))[-1],
+                c("null", rep(c("mm", "null"), length(plots) - 1)))
+  wrap_plots(stacked, ncol = 1, heights = sizes) + plot_annotation(tag_levels = list(tags))
 }
 
 # Clopper-Pearson interval of k successes in n trials (vectorised).

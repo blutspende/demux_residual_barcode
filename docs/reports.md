@@ -75,7 +75,8 @@ All figures share one house style,
 [paper3_figure_style.R](../studies/paper3/figures/paper3_figure_style.R). The
 profile `default` gives 180-mm figures of at most 245 mm height with Arial 9.5 pt
 (9 pt in dense labels) and bold 13-pt panel tags A, B, C, sized for an A4 figure
-page with 15-mm margins. Every panel has a thin grey frame, and axis units are set
+page with 15-mm margins. Panels are stacked without outlines and separated by thin grey
+rules across the figure width, and axis units are set
 in square brackets. `nature` (183 mm, at most 170 mm, tags a, b, c) and `plos_bmc`
 (8 pt, 10-pt tags, additional 600-dpi LZW TIFF files) are selected with the
 environment variable `PAPER3_FIG_PROFILE`. The layout heights of the scripts are
@@ -113,7 +114,7 @@ because every control draw is its own seed stream.
 | Figure 2 (`figure1`) | A: the four steps in one row with the exclusions. B: matching rules as achromatic 24-nt examples, thresholds in the column heads. C: evidence states as a CONSORT-style flow with the canonical parents (strict / tolerant) per end state and step brackets that refer to panel A. |
 | Figure 3 (`figure2`) | A: detection per display class and platform union, grouped by platform. Strict and tolerant sit in offset sub-rows. References carry 95% Clopper-Pearson intervals. Control draws are open markers on a grey band (control interval). A rule without testable parents is written out. The n column gives testable parents per rule and the planned parents. Table 1 (`table1_reference_classes.csv`) keeps every class. B: retained accessions per detected parent of the strict breadth cohort as a beeswarm on a pseudo-logarithmic axis. |
 | Figure 4 (`figure3`) | A: eligibility of the accessions with strict matches of testable queries, grouped as included, excluded (in order of application, a single-reason step without records at 0) and unresolved. B: distance to the nearest record end, ECDF for groups with more than five events and points for sparse groups, pseudo-logarithmic axis. C: terminal share k/n with 95% Clopper-Pearson interval against the expected share E/n, with k/n and O/E columns (n.e. when E < 1). |
-| Figure 5 (`figure4`) | A: a priori testability against query length. Every panel length is a point coded by its state under the rule of the facet, with the shortest testable length per rule. Benchmark exact spikes missed at E = 10 are drawn only at testable lengths. B–D: record cases, selected from strict-testable queries by the `record_cases` stage, with a scale bar, a zoom of the nearest record end and a fixed sequence window with coordinates and 5′/3′ ends. |
+| Figure 5 (`figure4`) | A: a priori testability against query length. Every panel length is a point coded by its state under the rule of the facet, with the shortest testable length per rule. Benchmark exact spikes missed at E = 10 are drawn only at testable lengths. B: record cases I–III, selected from strict-testable queries by the `record_cases` stage, with a scale bar, a zoom of the nearest record end and a fixed sequence window with coordinates and 5′/3′ ends. |
 | Figure S1 (`figureS1`) | A: length and GC of the strict-testable parents per condition (`query_properties.strict_testable`). B, C: identity and query-span distributions of every returned HSP of the strict-testable reference sequences, rejected HSPs included. |
 | Figure S2 (`figureS4`) | Record cases with their sequence-level verification. |
 | Figure S3 (`figureS3`) | Positional robustness. |

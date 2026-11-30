@@ -56,6 +56,13 @@ it still matches its definition SHA-256 (recorded in `panel.json`). Published
 Illumina sequences require the notice "Oligonucleotide sequences © 2025
 Illumina, Inc. All rights reserved."
 
+## Publication revision of 30 November 2026 (release 1.0.3)
+
+Release 1.0.3 changes only the publication renderer, for manuscript v49 / supplement v44. Panels have no outlines and are
+separated by thin grey rules across the figure width. Figure 2B fits the figure width, with its headings aligned to the
+row labels, and the table under Figure 3B has internal rules only. A production rerun with `--rerun-changed` gives the
+figures stage a new attempt and leaves all other stages unchanged.
+
 ## Publication revision of 30 November 2026 (release 1.0.2)
 
 Release 1.0.2 changes only the publication renderer (`figures/`), for manuscript v47 /
