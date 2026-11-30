@@ -3,8 +3,8 @@
 A Python framework for reproducible screening of deposited nucleotide records
 against one declared library-preparation reference panel.
 
-**Version 1.0.4.** Release 1.0.4 is the version used for the Paper 3 analysis of NCBI core_nt (`studies/paper3`). It
-differs from release 1.0.1 only in the publication renderer of the figures (releases 1.0.2 to 1.0.4).
+**Version 1.0.5.** Release 1.0.5 is the version used for the Paper 3 analysis of NCBI core_nt (`studies/paper3`). It
+differs from release 1.0.1 only in the publication renderer of the figures (releases 1.0.2 to 1.0.5).
 Its publication figures follow one house style ([docs/reports.md](docs/reports.md)).
 The package provides traceback-validated strict and tolerant matching, pinned
 dinucleotide-shuffled controls, resumable BLAST execution with a production

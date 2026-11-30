@@ -56,6 +56,14 @@ it still matches its definition SHA-256 (recorded in `panel.json`). Published
 Illumina sequences require the notice "Oligonucleotide sequences © 2025
 Illumina, Inc. All rights reserved."
 
+## Publication revision of 30 November 2026 (release 1.0.5)
+
+Release 1.0.5 changes only the publication renderer, for manuscript v52 / supplement v47. The rows of a Figure 3A platform
+block are another 15% further apart (6.15 mm), while the space above the first and below the last row of every block
+(5.35 mm), the header block and the legend keep their size in mm. Panel A ends and panel B starts with a narrow margin
+at the panel rule, and the table under panel B keeps its row height. A production rerun with `--rerun-changed` gives the
+figures stage a new attempt and leaves all other stages unchanged.
+
 ## Publication revision of 30 November 2026 (release 1.0.4)
 
 Release 1.0.4 changes only the publication renderer, for manuscript v51 / supplement v46. Figure 3A has 15% more space

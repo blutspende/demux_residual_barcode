@@ -446,16 +446,18 @@ untestable_rows <- filter(row_info, strict_n == 0 & tolerant_n == 0)
 untestable_rules <- detection_points %>% filter(testable_parents == 0, !(y %in% untestable_rows$y))
 label_lookup <- setNames(row_info$row_name, row_info$y)
 top_y <- max(row_info$y)
-# Layout in y units (one unit is the row pitch). The blocks touch (panel.spacing.y = 0) and the y scale has no expansion.
-# block_limits fixes every platform block to its rows plus block_pad above the first and below the last row, so both gaps
-# are equal whatever the markers and bands of the outer rows. The header block holds the column headers and the spanning
-# header "Parents [n]" with a rule below it and, left of the table, the two-row legend (inside the plot, at the top left of
-# the header block, right of the panel tag). Its own y range starts at header_low (free y scales). The legend rows are
-# legend_row (legend.key.size 4.5 mm, 0.84 row pitch of 5.35 mm) apart, and the two header rows sit at the same heights.
-block_pad <- 1
-legend_row <- 0.84
+# Layout in y units (one unit is the row pitch, row_pitch_mm with the panel heights of figure2_heights). The blocks touch
+# (panel.spacing.y = 0) and the y scale has no expansion. block_limits fixes every platform block to its rows plus block_pad
+# above the first and below the last row, so both gaps are equal whatever the markers and bands of the outer rows. The header
+# block holds the column headers and the spanning header "Parents [n]" with a rule below it and, left of the table, the
+# two-row legend (inside the plot, at the top left of the header block, right of the panel tag). Its own y range starts at
+# header_low (free y scales). The legend rows are legend_row (legend.key.size 4.5 mm) apart, and the two header rows sit at
+# the same heights. block_pad, legend_row and the header block are set in mm, so only the row pitch changes with it.
+row_pitch_mm <- 6.16
+block_pad <- 5.35 / row_pitch_mm
+legend_row <- 4.5 / row_pitch_mm
 header_low <- top_y + block_pad
-header_high <- header_low + 1.85
+header_high <- header_low + 9.9 / row_pitch_mm
 spanner_y <- header_high - legend_row / 2
 header_y <- spanner_y - legend_row
 spanner_rule_y <- (spanner_y + header_y) / 2
@@ -537,7 +539,7 @@ detection_plot <- ggplot(filter(detection_points, testable_parents > 0)) +
         legend.position = "inside", legend.position.inside = c((legend_left + 1) / 102, 1), legend.justification.inside = c(0, 1),
         legend.key.width = unit(2.5, "mm"), legend.key.spacing.x = unit(3, "mm"),
         panel.grid.major.x = element_blank(), panel.grid.major.y = element_blank(),
-        plot.margin = margin(3, 50, 3, 3, "mm"))
+        plot.margin = margin(3, 50, 0.5, 3, "mm"))
 
 # Panel B: retained accessions per detected parent (strict breadth cohort, reference count above 0), one point per parent.
 breadth <- load_table("paired_breadth") %>% filter(group != "Global union") %>% group_order()
@@ -580,7 +582,7 @@ breadth_plot <- ggplot(mutate(breadth_points, row_strip = ""), aes(group, refere
   scale_y_continuous("Retained accessions\nper detected parent [n]", transform = pseudo_log, breaks = breadth_breaks, labels = comma,
                      limits = c(0.8, NA)) +
   facet_grid(rows = vars(row_strip), switch = "y") +
-  theme(axis.text.x = element_text(size = base_pt * AXIS_TEXT_SCALE, face = "bold"), plot.margin = margin(5, 12, 1, 3, "mm"),
+  theme(axis.text.x = element_text(size = base_pt * AXIS_TEXT_SCALE, face = "bold"), plot.margin = margin(2, 12, 1, 3, "mm"),
         strip.placement = "outside", strip.text.y.left = element_blank())
 highest_control <- max(breadth$control_mean)
 figure2_legend_notes <- c(
@@ -592,9 +594,11 @@ figure2_legend_notes <- c(
          "The table gives the detected parents (reference count above 0), the parents with zero reference and control breadth (both zero), ",
          "and the reference breadth averaged over every parent in the strict breadth cohort, including zeros. The highest ",
          "control mean is ", format(signif(highest_control, 2), nsmall = 0), " accessions."))
-figure2_heights <- c(164, 78)
+figure2_heights <- c(173, 69)
+# Panel A ends and panel B starts with a narrow margin (0.5 mm), so the panel rule keeps only its own spacing and the rows
+# of panel A get the height.
 breadth_combined <- wrap_elements(full = (free(breadth_plot, type = "label", side = "l") / free(breadth_table, type = "label", side = "l")) +
-  plot_layout(heights = c(62, 18)))
+  plot_layout(heights = c(48, 18))) + theme(plot.margin = margin(0.5, 1.5, 1.5, 1.5, "mm"))
 figure2 <- assemble(detection_plot, breadth_combined, heights = figure2_heights)
 save_figure("figure2", figure2, stack_height(figure2_heights), c("Detection by class and union with intervals", "Breadth per detected parent"),
   c("detection.tsv", "paired_breadth.tsv"),
