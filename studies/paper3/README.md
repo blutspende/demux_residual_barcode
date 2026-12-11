@@ -56,6 +56,14 @@ it still matches its definition SHA-256 (recorded in `panel.json`). Published
 Illumina sequences require the notice "Oligonucleotide sequences © 2025
 Illumina, Inc. All rights reserved."
 
+## Publication revision of 11 December 2026 (release 1.0.6)
+
+Release 1.0.6 changes only the publication renderer, for manuscript v52_2 / supplement v47_2. Every downward arrow of the
+Figure 2C decision flow is labelled yes, like the side branches are labelled no. The three short gaps of the upper flow
+are 1 mm higher so that the labels clear both boxes, and Figure 2B gives the 3 mm back from the space between the query
+bar and the first example row and above its legend. A production rerun with `--rerun-changed` gives the figures stage a
+new attempt and leaves all other stages unchanged.
+
 ## Publication revision of 30 November 2026 (release 1.0.5)
 
 Release 1.0.5 changes only the publication renderer, for manuscript v52 / supplement v47. The rows of a Figure 3A platform

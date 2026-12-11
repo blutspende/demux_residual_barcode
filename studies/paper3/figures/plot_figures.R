@@ -203,7 +203,7 @@ rule_x0 <- 49
 rule_scale <- 2.9
 rule_label_indent <- 3
 rule_query_y <- 21
-rule_rows_y <- rule_query_y + 11 + 6.7 * (seq_len(nrow(matching_rules)) - 1)
+rule_rows_y <- rule_query_y + 9 + 6.7 * (seq_len(nrow(matching_rules)) - 1)
 alignment_parts <- bind_rows(lapply(seq_len(nrow(matching_rules)), function(row) {
   mutate(parse_alignment(matching_rules$query[row], matching_rules$aligned_subject[row]), row = row)
 })) %>% mutate(
@@ -222,7 +222,7 @@ draw_outcome <- function(x, y, accepted) {
     mm_segment(c(x - 1.2, x - 1.2), c(y - 1.2, y + 1.2), c(x + 1.2, x + 1.2), c(y + 1.2, y - 1.2), colour = grey_mid, linewidth = lw(1), lineend = "round")
   }
 }
-legend_y <- max(rule_rows_y) + 8
+legend_y <- max(rule_rows_y) + 7
 rules_height <- legend_y + 8
 rules_panel <- canvas_plot(rules_height, c(
   list(mm_text(rule_label_indent, 9, "Example", base_pt, "bold"), mm_text(rule_x0, 9, "Alignment to the query", base_pt, "bold"),
@@ -299,7 +299,8 @@ tree_nodes <- data.frame(
   kind = c("start", rep("question", 7), rep("excluded", 3), rep("zero", 3), rep("positive", 2)),
   x = c(question_x, question_x, question_x, question_x, question_x, question_x, cap_x, question_x,
         state_x, state_x, state_x, state_x, state_x, state_x, state_x, question_x),
-  y = c(7, 21, 35, 46, 57, 72, 72, 89, 21, 35, 46, 57, 68, 79, 89, 103),
+  # The gaps T1-T2, T2-Q1 and Q1-Q2 are 4.5-5 mm high, so that the yes labels of the downward arrows clear both boxes.
+  y = c(7, 21, 36, 48, 60, 75, 75, 92, 21, 36, 48, 60, 71, 82, 92, 106),
   w = c(question_w, question_w, question_w, question_w, question_w, question_w, cap_w, question_w, rep(state_w, 7), question_w),
   h = c(7, 14, 7, 7, 7, 7, 10, 7, rep(9, 7), 9))
 stopifnot(!anyNA(tree_nodes$label))
@@ -325,9 +326,9 @@ tree_edge_layers <- lapply(seq_len(nrow(tree_edges)), function(index) {
       edge_label(x_branch + 1, to$y + ifelse(edge$answer == "no", -2, 2), edge$answer)))
   }
   if (from$x == to$x) {
-    label <- ""
+    # Downward arrows carry their answer (yes) right of the arrow, like the side branches carry no.
     list(mm_segment(from$x, from$y + from$h / 2, to$x, to$y - to$h / 2, head = TRUE),
-         edge_label(from$x + 1.2, (from$y + from$h / 2 + to$y - to$h / 2) / 2, label))
+         edge_label(from$x + 1.2, (from$y + from$h / 2 + to$y - to$h / 2) / 2, edge$answer))
   } else {
     x_start <- from$x + from$w / 2
     x_end <- to$x - to$w / 2
@@ -339,18 +340,18 @@ tree_edge_layers <- lapply(seq_len(nrow(tree_edges)), function(index) {
 bracket <- function(top, bottom, number) list(
   mm_segment(c(4.5, 4.5, 4.5), c(top, top, bottom), c(6.5, 4.5, 6.5), c(top, bottom, bottom), colour = grey_dark),
   step_marker(2, (top + bottom) / 2, number))
-tree_height <- 108
+tree_height <- 111
 tree_panel <- canvas_plot(tree_height, c(
   list(mm_text(state_x - state_w / 2, 7, paste0("S strict | T tolerant (% of ", comma(counts$canonical_parents), " parents)"), dense_pt, colour = grey_text),
        mm_rect(tree_nodes$x - tree_nodes$w / 2, tree_nodes$x + tree_nodes$w / 2, tree_nodes$y - tree_nodes$h / 2,
                tree_nodes$y + tree_nodes$h / 2, fill = tree_nodes$fill, colour = tree_nodes$border, linetype = tree_nodes$linetype),
        mm_text(tree_nodes$x, tree_nodes$y, tree_nodes$label, dense_pt, hjust = 0.5)),
-  bracket(13, 50, 2), bracket(53, 108, 3), tree_edge_layers))
+  bracket(13, 52, 2), bracket(56, 111, 3), tree_edge_layers))
 figure1_legend_notes <- c(
   "A, The four steps of the screen. Untestable, chance-limited and incomplete searches are excluded from every count. Record context defines the linear-genomic set.",
   "B, Conceptual 24-nt examples. HSP: high-scoring segment pair. Two separate bars are two HSPs, each assessed alone. Every strict match is also a tolerant match.",
   paste0("C, Evidence states in the order of assessment. Each end state gives the canonical parents under the strict (S) and tolerant (T) rule ",
-         "with their share of all canonical parents. Downward arrows are the answer yes. Dashed outlines mark excluded states, ",
+         "with their share of all canonical parents. Dashed outlines mark excluded states, ",
          "white boxes counted non-positive states and grey boxes counted positive states. E: expected chance count of the search (E-value). ",
          "Step numbers refer to panel A."))
 figure1_heights <- c(workflow_height, rules_height, tree_height)
